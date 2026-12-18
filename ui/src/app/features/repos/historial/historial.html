@@ -1,0 +1,315 @@
+@if (!repoId()) {
+  <p class="vacio">Elige un repositorio para ver su historial.</p>
+} @else {
+  <div class="partes">
+    <div
+      tabindex="0"
+      arAnchoRepos
+      [arRedimensionar]="anchoLista.variable"
+      [porDefecto]="anchoLista.porDefecto"
+      [min]="anchoLista.min"
+      [max]="anchoLista.max"
+      aria-label="Ancho de los archivos del commit"
+      title="Arrastra para cambiar el tamaño. Doble clic: restablecer ancho."
+    ></div>
+    <div class="barra">
+      <div class="seg" role="group" aria-label="Vista del historial">
+        <button
+          type="button"
+          [attr.aria-pressed]="vista() === 'lista'"
+          (click)="cambiarVista('lista')"
+        >
+          Lista de commits
+        </button>
+        <button
+          type="button"
+          [attr.aria-pressed]="vista() === 'grafo'"
+          (click)="cambiarVista('grafo')"
+        >
+          Grafo
+        </button>
+      </div>
+      @if (vista() === 'grafo') {
+        <div class="sub">
+          <button
+            class="tbtn boxed"
+            type="button"
+            [attr.aria-pressed]="todas()"
+            title="Alterna entre todas las ramas y solo la rama actual"
+            (click)="alternarTodas()"
+          >
+            <ar-icono nombre="branch" [tamano]="13" />
+            {{ todas() ? 'Todas las ramas' : 'Solo la rama actual' }}
+          </button>
+          <span class="cuenta" aria-live="polite">
+            {{ commits().length }} commits{{ hayMas() ? ' o más' : '' }}
+          </span>
+        </div>
+      }
+    </div>
+    @if (cargando() && !commits().length) {
+      <p class="vacio" role="status">Cargando historial…</p>
+    } @else if (error()) {
+      <p class="error" role="alert">
+        {{ error() }}
+        <button type="button" class="btn" (click)="reintentar()">Reintentar</button>
+      </p>
+    } @else if (!commits().length && !cargando()) {
+      <p class="vacio">Este repositorio aún no tiene commits.</p>
+    } @else {
+      <div
+        #lista
+        class="lista"
+        role="listbox"
+        tabindex="0"
+        aria-label="Commits"
+        (scroll)="alDesplazar($event)"
+        (keydown)="teclado($event)"
+      >
+        <div class="alto" [style.height.px]="altoTotal()">
+          @for (f of filas(); track f.commit.hash) {
+            <div
+              class="fila"
+              role="option"
+              [attr.aria-selected]="f.commit.hash === seleccionado()"
+              [style.top.px]="f.arriba"
+              [style.height.px]="f.alto"
+              (click)="seleccionar(f.commit.hash)"
+              (keydown.enter)="seleccionar(f.commit.hash)"
+              tabindex="-1"
+            >
+              @if (f.grafo; as g) {
+                <svg
+                  class="grafo"
+                  [attr.width]="anchoGrafo()"
+                  [attr.height]="f.alto"
+                  aria-hidden="true"
+                >
+                  @for (t of g.pasan; track t.carril) {
+                    <line
+                      [attr.x1]="x(t.carril)"
+                      [attr.x2]="x(t.carril)"
+                      y1="0"
+                      [attr.y2]="f.alto"
+                      [attr.stroke]="color(t.color)"
+                      stroke-width="2"
+                      opacity="0.75"
+                    />
+                  }
+                  @if (g.llegaDesdeArriba) {
+                    <line
+                      [attr.x1]="x(g.carril)"
+                      [attr.x2]="x(g.carril)"
+                      y1="0"
+                      [attr.y2]="f.alto / 2"
+                      [attr.stroke]="color(g.color)"
+                      stroke-width="2"
+                      opacity="0.75"
+                    />
+                  }
+                  @if (g.sigueHaciaAbajo) {
+                    <line
+                      [attr.x1]="x(g.carril)"
+                      [attr.x2]="x(g.carril)"
+                      [attr.y1]="f.alto / 2"
+                      [attr.y2]="f.alto"
+                      [attr.stroke]="color(g.color)"
+                      stroke-width="2"
+                      opacity="0.75"
+                    />
+                  }
+                  @for (k of g.conectores; track $index) {
+                    <path
+                      [attr.d]="curva(g.carril, k, f.alto)"
+                      fill="none"
+                      [attr.stroke]="color(k.color)"
+                      stroke-width="2"
+                      opacity="0.75"
+                    />
+                  }
+                  <circle
+                    [attr.cx]="x(g.carril)"
+                    [attr.cy]="f.alto / 2"
+                    r="4.5"
+                    [attr.fill]="esActual(f.commit) ? 'var(--ok)' : color(g.color)"
+                    stroke="var(--win)"
+                    stroke-width="1.5"
+                  />
+                </svg>
+              }
+              <span class="mensaje">
+                <span class="asunto" [title]="f.commit.asunto">{{ f.commit.asunto }}</span>
+                <small class="linea2"
+                  ><code class="hash">{{ f.commit.abrev }}</code> · {{ f.commit.autor }} ·
+                  {{ fecha(f.commit.fecha) }}</small
+                >
+                @if (f.commit.refs.length) {
+                  <span class="ramas">
+                    @for (r of f.commit.refs; track r.tipo + r.nombre) {
+                      <span
+                        class="ref"
+                        [title]="r.nombre"
+                        [class.actual]="r.actual"
+                        [class.remota]="r.tipo === 'remota'"
+                      >
+                        @if (r.actual) {
+                          <i></i>
+                        }
+                        <span class="nombre-ref">{{ r.nombre }}</span>
+                      </span>
+                    }
+                  </span>
+                }
+              </span>
+            </div>
+          }
+        </div>
+      </div>
+    }
+
+    <div
+      class="reparto"
+      arRedimensionar="--alto-commits"
+      eje="y"
+      [porcentaje]="true"
+      [porDefecto]="32"
+      [min]="12"
+      [max]="60"
+      tabindex="0"
+      aria-label="Altura del historial"
+      title="Arrastra para ajustar la altura del historial"
+    ></div>
+    <section class="detalle" aria-label="Detalle del commit">
+      @if (detalle(); as d) {
+        <div class="izquierda">
+          <header class="encabezado">
+            <small>Commit seleccionado</small>
+            <h3>{{ d.commit.asunto }}</h3>
+            @if (d.cuerpo) {
+              <p class="cuerpo">{{ d.cuerpo }}</p>
+            }
+            <p class="meta">
+              <code>{{ d.commit.abrev }}</code>
+              <span>{{ d.commit.autor }}</span>
+              <span>{{ fechaCompleta(d.commit.fecha) }}</span>
+              @if (d.commit.padres.length > 1) {
+                <span class="pill info">Fusión</span>
+              }
+            </p>
+          </header>
+          <div class="arbol">
+            <div class="titulo-arbol">
+              {{ d.archivos.length }}
+              {{ d.archivos.length === 1 ? 'archivo cambiado' : 'archivos cambiados' }} en
+              {{ d.commit.abrev }}
+            </div>
+            <div class="archivos" role="listbox" aria-label="Archivos del commit">
+              @for (g of grupos(); track g.carpeta) {
+                <div class="carpeta" [title]="g.carpeta || '(raíz)'">
+                  <ar-icono nombre="dirOpen" [tamano]="13" />
+                  <span
+                    ><bdi dir="ltr">{{ g.carpeta || '(raíz)' }}</bdi></span
+                  >
+                </div>
+                @for (a of g.archivos; track a.ruta) {
+                  <div
+                    class="archivo"
+                    role="option"
+                    tabindex="0"
+                    [attr.aria-selected]="a.ruta === archivoActual()"
+                    [title]="a.ruta"
+                    (click)="verArchivo(a)"
+                    (keydown.enter)="verArchivo(a)"
+                  >
+                    <span class="nombre">{{ nombreArchivo(a.ruta) }}</span>
+                    @if (a.protegido) {
+                      <ar-icono nombre="lockS" [tamano]="13" class="candado" />
+                    }
+                    <ar-icono
+                      [nombre]="iconoEstado(a.estado)"
+                      [tamano]="14"
+                      [class]="'est est-' + a.estado"
+                      [title]="nombreEstado(a.estado)"
+                    />
+                  </div>
+                }
+              } @empty {
+                <p class="vacio">Este commit no cambia archivos.</p>
+              }
+            </div>
+          </div>
+        </div>
+        <div class="panel-diff">
+          @if (archivoElegido(); as a) {
+            <div class="cabecera-archivo">
+              <ar-icono
+                [nombre]="iconoEstado(a.estado)"
+                [tamano]="14"
+                [class]="'est est-' + a.estado"
+                [title]="nombreEstado(a.estado)"
+              />
+              <span class="ruta-archivo" [title]="a.ruta"
+                ><span class="dir">{{ carpetaDe(a.ruta) }}</span
+                ><b>{{ nombreArchivo(a.ruta) }}</b></span
+              >
+            </div>
+          }
+          <div class="diff" aria-label="Cambios del archivo">
+            @if (archivoElegido(); as a) {
+              @if (a.protegido) {
+                <p class="aviso">
+                  <ar-icono nombre="lockBig" [tamano]="16" />
+                  <span>
+                    «{{ nombreArchivo(a.ruta) }}» está protegido: Argos no muestra su contenido.
+                  </span>
+                </p>
+              } @else if (errorDiff()) {
+                <p class="error" role="alert">{{ errorDiff() }}</p>
+              } @else if (cargandoDiff()) {
+                <p class="vacio">Cargando cambios…</p>
+              } @else if (diff(); as df) {
+                @if (df.binario) {
+                  <p class="vacio">Archivo binario: no hay líneas que mostrar.</p>
+                } @else {
+                  @if (a.rutaAnterior) {
+                    <p class="nota">Renombrado desde {{ a.rutaAnterior }}</p>
+                  }
+                  <div class="lineas" role="table" aria-label="Diff de {{ a.ruta }}">
+                    @for (l of lineasDiff().lineas; track $index; let i = $index) {
+                      <div class="linea" [class]="l.tipo" role="row">
+                        <span class="num">{{ l.antes ?? '' }}</span>
+                        <span class="num">{{ l.despues ?? '' }}</span>
+                        <span class="signo" aria-hidden="true">{{
+                          l.tipo === 'del' ? '−' : l.tipo === 'add' ? '+' : ''
+                        }}</span>
+                        <span class="texto">
+                          @for (tk of trozos()[i]; track $index) {
+                            <span [class]="tk.clase">{{ tk.texto }}</span>
+                          }
+                        </span>
+                      </div>
+                    }
+                  </div>
+                  @if (lineasDiff().omitidas > 0 || df.truncado) {
+                    <p class="nota">
+                      El diff es muy grande: se muestra una parte.
+                      @if (lineasDiff().omitidas > 0) {
+                        Faltan {{ lineasDiff().omitidas }} líneas.
+                      }
+                    </p>
+                  }
+                }
+              }
+            } @else {
+              <p class="vacio">Elige un archivo para ver sus cambios.</p>
+            }
+          </div>
+        </div>
+      } @else if (errorDetalle()) {
+        <p class="error" role="alert">{{ errorDetalle() }}</p>
+      } @else if (seleccionado()) {
+        <p class="vacio" role="status">Cargando commit…</p>
+      }
+    </section>
+  </div>
+}

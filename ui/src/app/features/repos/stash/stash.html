@@ -1,0 +1,454 @@
+@if (abierto() && repo(); as r) {
+  <div #dialogo class="dialogo" role="region" aria-labelledby="stash-titulo" tabindex="-1">
+    <header class="cab">
+      <h2 id="stash-titulo">
+        <ar-icono [nombre]="pestana() === 'descartar' ? 'trash' : 'stash'" [tamano]="16" />
+        <span>{{ pestana() === 'descartar' ? 'Descartar' : 'Stash' }}</span>
+      </h2>
+      <span class="sub"
+        >{{ r.nombre }}
+        @if (estado()?.rama; as rama) {
+          · {{ rama }}
+        }
+      </span>
+      <span class="sp"></span>
+      <button class="btn cerrar" type="button" aria-label="Cerrar" (click)="cerrar()">
+        <ar-icono nombre="x" [tamano]="14" />
+      </button>
+    </header>
+
+    @if (pestana() !== 'descartar') {
+      <div class="pestanas" role="tablist" aria-label="Guardar o recuperar">
+        <button
+          type="button"
+          role="tab"
+          [tabIndex]="pestana() === 'guardar' ? 0 : -1"
+          [attr.aria-selected]="pestana() === 'guardar'"
+          (keydown)="tecladoPestanas($event, 'guardar')"
+          (click)="irA('guardar')"
+        >
+          Guardar
+        </button>
+        <button
+          type="button"
+          role="tab"
+          [tabIndex]="pestana() === 'guardados' ? 0 : -1"
+          [attr.aria-selected]="pestana() === 'guardados'"
+          (keydown)="tecladoPestanas($event, 'guardados')"
+          (click)="irA('guardados')"
+        >
+          Guardados
+          @if (stashes().length) {
+            · {{ stashes().length }}
+          }
+        </button>
+      </div>
+    }
+
+    @if (error(); as e) {
+      <p class="franja mal" role="alert">{{ e }}</p>
+    }
+    @if (aviso(); as a) {
+      <p class="franja ok" role="status">{{ a }}</p>
+    }
+
+    @if (pestana() === 'guardar') {
+      <div class="cuerpo dos">
+        <ng-container
+          [ngTemplateOutlet]="listaLocal"
+          [ngTemplateOutletContext]="{ modo: 'guardar' }"
+        />
+        <ng-container [ngTemplateOutlet]="vistaLocal" />
+      </div>
+      <form class="pie" (submit)="$event.preventDefault(); guardar()" aria-label="Guardar en stash">
+        <input
+          type="text"
+          class="campo"
+          placeholder="Nombre del stash"
+          aria-label="Nombre del stash"
+          autocomplete="off"
+          spellcheck="false"
+          maxlength="200"
+          [value]="nombre()"
+          (input)="nombre.set($any($event.target).value)"
+        />
+        <span class="sp"></span>
+        <button class="btn" type="button" (click)="cerrar()">Cancelar</button>
+        <button class="btn primary" type="submit" [disabled]="ocupado() || cuantosElegidos() === 0">
+          Guardar
+          @if (cuantosElegidos()) {
+            {{ textoArchivos(cuantosElegidos()) }}
+          }
+          en stash
+        </button>
+      </form>
+    } @else if (pestana() === 'guardados') {
+      @if (stashes().length === 0) {
+        <div class="vacio">
+          <h3>No hay stashes</h3>
+          <p>Guarda tus cambios temporalmente para cambiar de rama sin hacer commit.</p>
+          @if (hayCambios()) {
+            <button class="btn primary" type="button" (click)="irA('guardar')">
+              Guardar cambios en stash
+            </button>
+          }
+        </div>
+      } @else {
+        <div class="cuerpo tres">
+          <div class="lista-stash" role="listbox" aria-label="Stashes guardados">
+            @for (s of stashes(); track s.indice) {
+              <button
+                type="button"
+                class="stash-fila"
+                role="option"
+                [attr.aria-selected]="s.indice === indice()"
+                (click)="elegirStash(s)"
+              >
+                <b [title]="s.nombre">{{ s.nombre }}</b>
+                <small>
+                  @if (s.rama) {
+                    {{ s.rama }} ·
+                  }
+                  {{ fechaCorta(s.fecha) }} · {{ textoArchivos(s.archivos.length) }}
+                </small>
+              </button>
+            }
+          </div>
+
+          @if (stashActual(); as s) {
+            <div class="archivos">
+              <div class="barra">
+                @if (renombrando() !== null) {
+                  <input
+                    type="text"
+                    class="campo"
+                    aria-label="Nuevo nombre"
+                    autocomplete="off"
+                    spellcheck="false"
+                    maxlength="200"
+                    [value]="renombrando()"
+                    (input)="renombrando.set($any($event.target).value)"
+                    (keydown.enter)="renombrar()"
+                  />
+                  <button class="btn primary" type="button" (click)="renombrar()">Guardar</button>
+                  <button class="btn" type="button" (click)="renombrando.set(null)">
+                    Cancelar
+                  </button>
+                } @else {
+                  <b class="titulo" [title]="s.nombre">{{ s.nombre }}</b>
+                  <button
+                    class="btn"
+                    type="button"
+                    title="Cambiar el nombre del stash"
+                    [disabled]="ocupado()"
+                    (click)="empezarRenombre()"
+                  >
+                    Renombrar
+                  </button>
+                }
+              </div>
+              <div class="barra">
+                <label class="marca">
+                  <input
+                    type="checkbox"
+                    aria-label="Recuperar todos los archivos"
+                    [checked]="todosARecuperar()"
+                    [indeterminate]="cuantosARecuperar() > 0 && !todosARecuperar()"
+                    [disabled]="ocupado()"
+                    (change)="elegirTodosARecuperar($any($event.target).checked)"
+                  />
+                  {{ cuantosARecuperar() }} de {{ s.archivos.length }} archivos a recuperar
+                </label>
+              </div>
+              <ul class="filas" aria-label="Archivos del stash">
+                @for (a of s.archivos; track a.ruta) {
+                  <li>
+                    <div
+                      class="fila"
+                      [attr.aria-selected]="a.ruta === rutaElegida()"
+                      [title]="a.ruta"
+                    >
+                      <input
+                        type="checkbox"
+                        [checked]="aRecuperar().has(a.ruta)"
+                        [disabled]="ocupado()"
+                        [attr.aria-label]="'Recuperar ' + nombreDe(a.ruta)"
+                        (change)="elegirRecuperar(a.ruta, $any($event.target).checked)"
+                      />
+                      <button type="button" class="ver" (click)="elegirArchivo(a)">
+                        <span class="ruta"
+                          ><span class="dir">{{ carpetaDe(a.ruta) }}</span
+                          >{{ nombreDe(a.ruta) }}</span
+                        >
+                        @if (a.protegido) {
+                          <ar-icono nombre="lock" [tamano]="12" />
+                        }
+                        <ng-container
+                          [ngTemplateOutlet]="cifras"
+                          [ngTemplateOutletContext]="{ $implicit: a }"
+                        />
+                        <span [class]="estadoClase(a.noSeguido ? '?' : a.estado)">{{
+                          a.noSeguido ? 'N' : a.estado
+                        }}</span>
+                      </button>
+                    </div>
+                  </li>
+                }
+              </ul>
+            </div>
+            <div class="vista">
+              @if (errorDiff(); as e) {
+                <p class="aviso-vista">{{ e }}</p>
+              } @else if (diff(); as d) {
+                <div class="diff" role="region" aria-label="Diferencias del archivo">
+                  @for (l of lineas(); track $index; let i = $index) {
+                    <div [class]="'linea ' + l.tipo">
+                      @for (tk of trozosStash()[i]; track $index) {
+                        <span [class]="tk.clase">{{ tk.texto }}</span>
+                      }
+                    </div>
+                  }
+                  @if (d.truncado) {
+                    <div class="linea meta">El diff es muy largo y se muestra recortado.</div>
+                  }
+                  @if (lineas().length === 0) {
+                    <div class="linea meta">Sin diferencias de texto para mostrar.</div>
+                  }
+                </div>
+              } @else {
+                <p class="aviso-vista">Elige un archivo de la lista.</p>
+              }
+            </div>
+          }
+        </div>
+
+        @if (stashActual(); as s) {
+          <footer class="pie peligro">
+            @switch (confirmar()) {
+              @case ('eliminar') {
+                <span class="adv"
+                  ><b>¿Eliminar «{{ s.nombre }}»?</b> Se borra para siempre y no se puede
+                  recuperar.</span
+                >
+                <span class="sp"></span>
+                <button class="btn" type="button" (click)="confirmar.set(null)">Cancelar</button>
+                <button class="btn danger" type="button" (click)="eliminar()">Sí, eliminar</button>
+              }
+              @case ('reemplazar') {
+                <span class="adv"
+                  ><b>Hay cambios locales en los mismos archivos.</b> {{ motivoReemplazo() }}. Si
+                  continúas, esos cambios se pierden y no se pueden recuperar.</span
+                >
+                <span class="sp"></span>
+                <button class="btn" type="button" (click)="confirmar.set(null)">Cancelar</button>
+                <button class="btn danger" type="button" (click)="confirmarReemplazo()">
+                  Reemplazar y recuperar
+                </button>
+              }
+              @default {
+                <button
+                  class="btn borrar"
+                  type="button"
+                  [disabled]="ocupado()"
+                  (click)="confirmar.set('eliminar')"
+                >
+                  <ar-icono nombre="trash" [tamano]="13" />
+                  <span>Eliminar</span>
+                </button>
+                @if (pisaLocales()) {
+                  <span class="adv"
+                    >Algunos archivos ya tienen cambios locales: se reemplazan al recuperar.</span
+                  >
+                }
+                <span class="sp"></span>
+                <button
+                  class="btn"
+                  type="button"
+                  title="Aplica los cambios y deja el stash intacto (git stash apply)"
+                  [disabled]="ocupado() || cuantosARecuperar() === 0"
+                  (click)="recuperar(true)"
+                >
+                  Recuperar y mantener en stash
+                </button>
+                <button
+                  class="btn primary"
+                  type="button"
+                  title="Aplica los cambios y los quita del stash (git stash pop)"
+                  [disabled]="ocupado() || cuantosARecuperar() === 0"
+                  (click)="recuperar(false)"
+                >
+                  Recuperar
+                </button>
+              }
+            }
+          </footer>
+        }
+      }
+    } @else {
+      <div class="cuerpo dos">
+        <ng-container
+          [ngTemplateOutlet]="listaLocal"
+          [ngTemplateOutletContext]="{ modo: 'descartar' }"
+        />
+        <ng-container [ngTemplateOutlet]="vistaLocal" />
+      </div>
+      <footer class="pie peligro">
+        @if (confirmar() === 'descartar') {
+          <span class="adv"
+            ><b>¿Descartar {{ textoArchivos(cuantosMarcados()) }}?</b> Se pierden los cambios
+            locales de los archivos marcados y no se pueden recuperar.</span
+          >
+          <span class="sp"></span>
+          <button class="btn" type="button" (click)="confirmar.set(null)">Cancelar</button>
+          <button class="btn danger" type="button" [disabled]="ocupado()" (click)="descartar()">
+            Sí, descartar
+          </button>
+        } @else {
+          <span class="adv"
+            >Se pierden los cambios locales de los archivos marcados. Los archivos nuevos van a la
+            Papelera.</span
+          >
+          <span class="sp"></span>
+          <button
+            class="btn danger"
+            type="button"
+            [disabled]="ocupado() || cuantosMarcados() === 0"
+            (click)="confirmar.set('descartar')"
+          >
+            Descartar
+            @if (cuantosMarcados()) {
+              {{ textoArchivos(cuantosMarcados()) }}
+            }
+            …
+          </button>
+        }
+      </footer>
+    }
+  </div>
+}
+
+<ng-template #listaLocal let-modo="modo">
+  @if (!estado()) {
+    <div class="vacio">
+      <h3>No se pudo leer el estado del repositorio</h3>
+      <p>Cuando el estado esté disponible, aquí se listan los archivos con cambios.</p>
+    </div>
+  } @else if (cambios().length === 0) {
+    <div class="vacio">
+      <h3>No hay cambios locales</h3>
+      <p>El árbol de trabajo está limpio.</p>
+    </div>
+  } @else {
+    <div class="archivos">
+      <div class="barra">
+        @if (modo === 'guardar') {
+          <label class="marca">
+            <input
+              type="checkbox"
+              aria-label="Elegir todos los archivos"
+              [checked]="todosElegidos()"
+              [indeterminate]="cuantosElegidos() > 0 && !todosElegidos()"
+              (change)="elegirTodos($any($event.target).checked)"
+            />
+            {{ cuantosElegidos() }} de {{ cambios().length }} seleccionados
+          </label>
+        } @else {
+          <label class="marca">
+            <input
+              type="checkbox"
+              aria-label="Marcar todos los archivos"
+              [checked]="todosMarcados()"
+              [indeterminate]="cuantosMarcados() > 0 && !todosMarcados()"
+              [disabled]="descartables().length === 0"
+              (change)="marcarTodos($any($event.target).checked)"
+            />
+            {{ cuantosMarcados() }} de {{ descartables().length }} seleccionados
+          </label>
+        }
+      </div>
+      <ul
+        class="filas"
+        [attr.aria-label]="modo === 'guardar' ? 'Archivos a guardar' : 'Archivos con cambios'"
+      >
+        @for (a of cambios(); track a.ruta) {
+          <li>
+            <div class="fila" [attr.aria-selected]="a.ruta === foco()" [title]="a.ruta">
+              @if (modo === 'guardar') {
+                <input
+                  type="checkbox"
+                  [checked]="elegidos().has(a.ruta)"
+                  [attr.aria-label]="'Guardar ' + nombreDe(a.ruta)"
+                  (change)="elegir(a.ruta, $any($event.target).checked)"
+                />
+              } @else {
+                <input
+                  type="checkbox"
+                  [checked]="marcados().has(a.ruta)"
+                  [disabled]="a.protegido"
+                  [attr.aria-label]="'Descartar ' + nombreDe(a.ruta)"
+                  (change)="marcar(a.ruta, $any($event.target).checked)"
+                />
+              }
+              <button type="button" class="ver" (click)="enfocar(a.ruta)">
+                <span class="ruta"
+                  ><span class="dir">{{ carpetaDe(a.ruta) }}</span
+                  >{{ nombreDe(a.ruta) }}</span
+                >
+                @if (a.protegido) {
+                  <ar-icono nombre="lock" [tamano]="12" />
+                }
+                <ng-container
+                  [ngTemplateOutlet]="cifras"
+                  [ngTemplateOutletContext]="{ $implicit: a }"
+                />
+                <span [class]="estadoClase(a.estado)">{{ a.estado === '?' ? 'N' : a.estado }}</span>
+              </button>
+            </div>
+          </li>
+        }
+      </ul>
+    </div>
+  }
+</ng-template>
+
+<ng-template #vistaLocal>
+  <div class="vista">
+    @if (errorLocal(); as e) {
+      <p class="aviso-vista">{{ e }}</p>
+    } @else if (diffLocal(); as d) {
+      <div class="diff" role="region" aria-label="Diferencias del archivo">
+        @if (d.aviso) {
+          <div class="linea meta">{{ d.aviso }}</div>
+        }
+        @for (b of d.bloques; track $index) {
+          <div class="linea hunk">{{ b.titulo }}</div>
+          @for (l of b.lineas; track l.id) {
+            <div [class]="'linea ' + (l.tipo === '+' ? 'add' : l.tipo === '-' ? 'del' : 'ctx')">
+              <span>{{ l.tipo }}</span>
+              @for (tk of trozosLocal().get(l.id); track $index) {
+                <span [class]="tk.clase">{{ tk.texto }}</span>
+              }
+            </div>
+          }
+        }
+      </div>
+    } @else if (archivoEnFoco()) {
+      <p class="aviso-vista">Cargando diff…</p>
+    } @else {
+      <div class="vacio">
+        <h3>Sin vista previa</h3>
+        <p>Elige un archivo de la lista.</p>
+      </div>
+    }
+  </div>
+</ng-template>
+
+<!-- `+a −d` de un archivo (`.shst` de la maqueta). Sin cifras (binario, protegido), nada. -->
+<ng-template #cifras let-a>
+  @if (a.agregadas !== undefined && a.quitadas !== undefined) {
+    <span class="cifras" [attr.aria-label]="a.agregadas + ' agregadas, ' + a.quitadas + ' quitadas'"
+      ><i class="add">+{{ a.agregadas }}</i
+      ><i class="del">−{{ a.quitadas }}</i></span
+    >
+  }
+</ng-template>

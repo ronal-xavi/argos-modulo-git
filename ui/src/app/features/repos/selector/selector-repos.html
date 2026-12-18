@@ -1,0 +1,233 @@
+@if (!pagina() && store.actual(); as actual) {
+  <div class="identidad-repo" [title]="actual.raiz">
+    <ar-icono nombre="repo" [tamano]="18" />
+    <div>
+      <small>Repositorio</small><strong>{{ actual.nombre }}</strong>
+    </div>
+  </div>
+}
+@if (pagina()) {
+  <div
+    class="menu"
+    tabindex="-1"
+    [class.pagina]="pagina()"
+    role="region"
+    aria-label="Elegir repositorio"
+    (keydown.escape)="cerrar(true)"
+  >
+    @if (pagina()) {
+      <div class="portada">
+        <small>{{ nombreWorkspace() }}</small>
+        <h2>
+          Repositorios <span>{{ store.repos().length }}</span>
+        </h2>
+      </div>
+    }
+    <div class="busca">
+      <ar-icono nombre="search" [tamano]="13" />
+      <input
+        #busqueda
+        class="inp"
+        type="search"
+        placeholder="Buscar por nombre o ruta…"
+        aria-label="Buscar repositorio"
+        [value]="consulta()"
+        (input)="consulta.set($any($event.target).value)"
+        (keydown)="tecladoBusqueda($event)"
+      />
+    </div>
+    @if (pagina() && store.error(); as mensaje) {
+      <p class="error" role="alert">{{ mensaje }}</p>
+    }
+    @if (pagina() && !store.cargando() && !store.repos().length) {
+      <div class="vacio">
+        <strong>Este workspace aún no tiene repositorios</strong>
+        <div>
+          <button class="btn primary" type="button" (click)="store.detectar()">
+            Detectar repositorios
+          </button>
+          <button class="btn" type="button" (click)="store.agregar()">Agregar…</button>
+        </div>
+      </div>
+    }
+    @if (pagina() && !store.actual() && store.repos().length) {
+      <small>No hay repositorios abiertos</small>
+    }
+    <div
+      class="lista"
+      [hidden]="pagina() && !store.cargando() && !store.repos().length"
+      role="listbox"
+      aria-label="Repositorios"
+    >
+      @for (fila of filas(); track fila.tipo === 'repo' ? fila.repo.id : fila.clave) {
+        <div class="fila-arbol">
+          @if (fila.nivel) {
+            <span aria-hidden="true" class="guias" [style.--nivel]="fila.nivel"></span>
+          }
+          @if (fila.tipo === 'carpeta') {
+            <button
+              class="carpeta"
+              type="button"
+              [tabIndex]="pagina() ? 0 : -1"
+              [attr.aria-disabled]="consulta().trim() ? true : null"
+              [attr.aria-expanded]="fila.abierta"
+              (click)="!consulta().trim() && alternarCarpeta(fila.clave)"
+            >
+              <ar-icono [nombre]="fila.abierta ? 'chevD' : 'chevR'" [tamano]="11" />
+              <ar-icono [nombre]="fila.abierta ? 'dirOpen' : 'dir'" [tamano]="16" />
+              <span class="etiqueta">{{ fila.nombre }}</span><small class="cantidad">{{
+                fila.total
+              }}</small>
+            </button>
+          } @else {
+            <ng-container *ngTemplateOutlet="opcion; context: { $implicit: fila.repo }" />
+          }
+        </div>
+      }
+      @if (externos().length) {
+        <div class="grupo" role="presentation">Otras ubicaciones · {{ externos().length }}</div>
+        @for (r of externos(); track r.id) {
+          <div class="externo" role="presentation">
+            <ng-container *ngTemplateOutlet="opcion; context: { $implicit: r }" />
+            <button
+              class="quitar"
+              type="button"
+              tabindex="-1"
+              [attr.aria-label]="'Quitar ' + r.nombre + ' de la lista'"
+              title="Quitar de la lista (no borra nada del disco)"
+              (click)="quitar(r.id, false)"
+            >
+              <ar-icono nombre="x" [tamano]="12" />
+            </button>
+          </div>
+        }
+      }
+      @if (!filtrados().length) {
+        <div class="sin">
+          @if (!store.repos().length) {
+            {{
+              store.cargando()
+                ? 'Buscando repositorios…'
+                : 'Sin repositorios. Detecta los del workspace o agrega una carpeta.'
+            }}
+          } @else if (consulta().trim()) {
+            Ningún repositorio coincide con «{{ consulta().trim() }}».
+          } @else {
+            Ningún repositorio tiene cambios.
+          }
+        </div>
+      }
+    </div>
+    <ng-template #opcion let-r>
+      @let e = estados()[r.id];
+      <button
+        class="opcion"
+        type="button"
+        role="option"
+        [tabIndex]="pagina() ? 0 : -1"
+        [attr.data-id]="r.id"
+        [attr.aria-selected]="r.id === store.actualId()"
+        [title]="r.externo ? r.raiz : r.ruta"
+        (keydown)="tecladoOpcion($event, r.id)"
+        (click)="elegir(r.id)"
+      >
+        <ar-icono nombre="repoGit" [tamano]="16" />
+        <span class="meta">
+          <span class="nombre">{{ r.nombre }}</span>
+          <small class="rama">
+            @if (e?.rama) {
+              <ar-icono nombre="branch" [tamano]="13" />
+            }
+            {{ e?.rama ?? r.ruta }}</small
+          >
+        </span>
+        @if (e?.cambios) {
+          <span class="pill warn" title="Archivos con cambios">{{ e?.cambios }}</span>
+        } @else if (e?.porSubir) {
+          <span class="pill info" title="Commits por subir">↑{{ e?.porSubir }}</span>
+        } @else if (e?.porBajar) {
+          <span class="pill info" title="Commits por traer">↓{{ e?.porBajar }}</span>
+        }
+        <ar-icono [nombre]="r.id === store.actualId() ? 'check' : 'flecha_derecha'" [tamano]="14" />
+      </button>
+    </ng-template>
+    @if (aviso(); as a) {
+      <p class="aviso" role="status">{{ a }}</p>
+    }
+    <div class="pie" [hidden]="pagina() && !store.repos().length && !agregando()">
+      @if (agregando()) {
+        <div class="nuevo">
+          <input
+            #campoRuta
+            class="inp"
+            type="text"
+            placeholder="/ruta/al/repositorio"
+            aria-label="Ruta del repositorio"
+            autocomplete="off"
+            spellcheck="false"
+            [value]="rutaNueva()"
+            (input)="rutaNueva.set($any($event.target).value)"
+            (keydown)="tecladoRuta($event)"
+          />
+          <div class="fila-botones">
+            <button class="btn" type="button" (click)="agregar()">Examinar…</button>
+            <button
+              class="btn primary"
+              type="button"
+              [disabled]="!rutaNueva().trim()"
+              (click)="agregar(rutaNueva())"
+            >
+              Agregar
+            </button>
+          </div>
+          @if (errorAgregar(); as error) {
+            <p class="error" role="alert">{{ error }}</p>
+          }
+          <p class="pista">
+            Debe ser la raíz de un repositorio (la carpeta con <code>.git</code>). Puede estar fuera
+            del workspace; una ruta relativa se toma desde su raíz.
+          </p>
+        </div>
+      } @else {
+        <button
+          class="accion"
+          type="button"
+          [attr.aria-pressed]="soloConCambios()"
+          (click)="soloConCambios.set(!soloConCambios())"
+        >
+          <span>Solo con cambios</span>
+          <span class="pill" [class.ok]="soloConCambios()" [class.muted]="!soloConCambios()">{{
+            soloConCambios() ? 'sí' : 'no'
+          }}</span>
+        </button>
+        <button class="accion" type="button" (click)="detectar()">
+          <ar-icono nombre="search" [tamano]="13" /><span>Detectar repos del workspace</span>
+        </button>
+        <button class="accion" type="button" (click)="agregando.set(true)">
+          <ar-icono nombre="repoGit" [tamano]="16" /><span>Agregar repositorio de otra ruta…</span>
+        </button>
+        <button
+          class="accion"
+          type="button"
+          [disabled]="!!actualizando() || !store.repos().length"
+          (click)="actualizarTodos()"
+        >
+          <ar-icono nombre="sync" [tamano]="13" />
+          <span>{{ actualizando() ?? 'Actualizar todos desde origin' }}</span>
+        </button>
+        @if (store.actual(); as actual) {
+          <button
+            class="accion"
+            type="button"
+            [title]="'Quita «' + actual.nombre + '» de la lista. No borra nada del disco.'"
+            (click)="quitar(actual.id)"
+          >
+            <ar-icono nombre="x" [tamano]="13" /><span
+              >Quitar «{{ actual.nombre }}» de la lista</span
+            >
+          </button>
+        }
+      }
+    </div>
+  </div>
+}

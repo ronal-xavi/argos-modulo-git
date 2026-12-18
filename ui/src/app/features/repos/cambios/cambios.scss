@@ -1,0 +1,472 @@
+:host {
+  display: block;
+  min-height: 0;
+  height: 100%;
+  font-size: var(--code-fs);
+}
+
+.cambios {
+  display: grid;
+  grid-template-columns: minmax(0, var(--repos-ancho-cambios, 360px)) minmax(0, 1fr);
+  min-height: 0;
+  height: 100%;
+}
+
+.lateral,
+.detalle {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+
+.lateral {
+  position: relative;
+  border-right: 1px solid var(--line);
+}
+
+// `+a −d` de cada archivo, como `.shst` de la maqueta.
+.cifras {
+  display: flex;
+  flex: none;
+  gap: 6px;
+  font-family: var(--f-mono);
+
+  i {
+    font-style: normal;
+  }
+
+  .add {
+    color: var(--ok);
+  }
+
+  .del {
+    color: var(--bad);
+  }
+}
+
+.resumen-commit {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+// Inicial del usuario de Git junto al mensaje (`ghav`).
+.avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--r-full);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.filtro,
+.resumen,
+.cabecera-diff {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.4rem 0.6rem;
+}
+
+.resumen,
+.cabecera-diff {
+  min-height: var(--tab-h);
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  background: var(--panel);
+}
+
+.resumen {
+  flex-wrap: wrap;
+
+  label {
+    flex: 1;
+  }
+}
+
+.mas {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+
+  &:hover,
+  &[aria-expanded='true'] {
+    background: var(--raised);
+    color: var(--fg);
+  }
+}
+
+.resumen label,
+.fila,
+.fila button {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+// La lista toma lo que deja el formulario del commit, por muchos archivos que haya.
+.archivos {
+  flex: 1 1 0;
+  min-height: var(--row-h);
+  overflow: auto;
+}
+
+.fila {
+  padding-inline: 0.6rem;
+}
+
+.fila:hover {
+  background: var(--raised);
+}
+
+.fila.activa {
+  background: var(--sel);
+  box-shadow: inset 2px 0 var(--sel-line);
+}
+
+.fila button {
+  min-width: 0;
+  flex: 1;
+  min-height: var(--row-h);
+  margin: 0;
+  padding: 0 0.2rem;
+  border: 0;
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ruta,
+.ruta *,
+.diff code,
+.diff code * {
+  -webkit-user-select: text;
+  user-select: text;
+  cursor: text;
+}
+
+.copiar-nombre {
+  flex: none;
+  color: var(--muted);
+  &:hover {
+    color: var(--accent);
+  }
+}
+
+.ruta {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  color: var(--fg);
+}
+
+.ruta span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--muted);
+}
+
+.ruta .separador {
+  flex: none;
+}
+
+.ruta b {
+  flex: 0 0 auto;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fila .ruta b {
+  max-width: calc(100% - 1ch);
+
+  &:first-child {
+    max-width: 100%;
+  }
+}
+
+.marca {
+  color: var(--warn);
+
+  &[data-estado='A'],
+  &[data-estado='?'] {
+    color: var(--ok);
+  }
+
+  &[data-estado='D'],
+  &[data-estado='U'] {
+    color: var(--bad);
+  }
+}
+
+input[type='checkbox'] {
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+input:not([type='checkbox']),
+textarea {
+  padding: 0.35rem 0.5rem;
+  min-width: 0;
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  color: var(--fg);
+  background: var(--win);
+  font: inherit;
+
+  &[aria-invalid='true'] {
+    border-color: var(--bad);
+  }
+}
+
+textarea {
+  min-height: calc(var(--row-h) * 2);
+  resize: vertical;
+  font-family: var(--f-mono);
+}
+
+.boton {
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  padding: 0.2rem 0.45rem;
+  min-height: var(--row-h);
+  background: var(--win);
+  color: var(--fg);
+  font: inherit;
+  cursor: pointer;
+}
+
+.boton:hover:not(:disabled),
+.boton[aria-pressed='true'] {
+  background: var(--raised);
+}
+
+.principal,
+.principal:hover:not(:disabled) {
+  background: var(--accent-strong);
+  border-color: var(--accent-strong);
+  color: var(--accent-fg);
+  font-weight: 600;
+}
+
+.boton:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.formulario {
+  flex: none;
+  display: grid;
+  gap: 0.45rem;
+  padding: 0.6rem;
+  max-height: 70%;
+  overflow: auto;
+  border-top: 1px solid var(--line);
+  background: var(--panel);
+
+  p {
+    margin: 0;
+    color: var(--muted);
+  }
+}
+
+.candado {
+  color: var(--lock);
+}
+
+.aviso {
+  margin: 0;
+  padding: 0.75rem;
+  color: var(--muted);
+}
+
+.aviso.candado {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--lock);
+}
+
+.formulario .error,
+.aviso.error {
+  color: var(--bad);
+}
+
+// La salida completa de los hooks va en un diálogo (`ar-salida-hook`); aquí
+// solo queda el resultado y el botón para volver a verla.
+.formulario .hook {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 0.4rem;
+
+  .tbtn {
+    color: var(--accent);
+  }
+}
+
+.cabecera-diff {
+  flex: none;
+  min-height: var(--tab-h);
+}
+
+// La selección de líneas volvió a la del índice porque el archivo cambió en el disco.
+.reiniciada {
+  flex: none;
+  color: var(--warn);
+}
+
+.diff {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  background: var(--code-bg);
+  font: var(--code-fs) var(--f-mono);
+}
+
+// El diff del archivo anterior mientras llega el del elegido (RP-04).
+.diff.viejo,
+.aviso.viejo {
+  opacity: 0.55;
+}
+
+.bloque,
+.linea,
+.fin-linea {
+  min-width: max-content;
+  padding-inline: 0.5rem;
+}
+
+.bloque,
+.linea {
+  display: grid;
+  align-items: center;
+  min-height: var(--row-h);
+  // RP-05: las filas fuera de la vista no se maquetan ni se pintan; así un diff
+  // de miles de líneas no traba cada lote ni el cambio de archivo.
+  content-visibility: auto;
+  contain-intrinsic-size: auto var(--row-h);
+}
+
+.bloque {
+  grid-template-columns: var(--row-h) 4ch 4ch 1ch minmax(max-content, 1fr);
+  column-gap: 0.35rem;
+  color: var(--muted);
+  background: var(--panel);
+  border-block: 1px solid var(--line);
+}
+
+.linea {
+  grid-template-columns: var(--row-h) 4ch 4ch 1ch minmax(max-content, 1fr);
+  column-gap: 0.35rem;
+  color: var(--fg);
+
+  .numero {
+    color: var(--muted);
+    text-align: right;
+    user-select: none;
+  }
+
+  &[data-tipo='+'] {
+    background: color-mix(in srgb, var(--ok) 12%, var(--code-bg));
+  }
+
+  &[data-tipo='-'] {
+    background: color-mix(in srgb, var(--bad) 12%, var(--code-bg));
+  }
+
+  code {
+    font: inherit;
+    white-space: pre;
+  }
+
+  .signo {
+    color: var(--muted);
+    user-select: none;
+  }
+}
+
+/* Casilla de inclusión por bloque o por línea, como el `gck` de la maqueta. */
+.caja {
+  display: grid;
+  place-items: center;
+  justify-self: center;
+  width: 14px;
+  height: 14px;
+  padding: 0;
+  border: 1.5px solid var(--faint);
+  border-radius: var(--r-xs);
+  background: var(--win);
+  color: var(--accent-fg);
+  cursor: pointer;
+
+  &[aria-checked='true'],
+  &[aria-checked='mixed'] {
+    border-color: var(--accent);
+    background: var(--accent);
+  }
+
+  &:hover:not(:disabled) {
+    border-color: var(--accent);
+  }
+
+  &:disabled {
+    cursor: default;
+    opacity: 0.6;
+  }
+}
+
+.fin-linea {
+  color: var(--muted);
+  font-style: italic;
+}
+
+.detalle-vacio {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 0.6rem;
+  flex: 1;
+  padding: 1.5rem;
+  color: var(--muted);
+  text-align: center;
+
+  h3 {
+    margin: 0;
+    color: var(--fg);
+    font-size: var(--medium);
+  }
+
+  p {
+    margin: 0;
+  }
+}
+
+.acciones-vacio {
+  display: flex;
+  gap: 0.5rem;
+}

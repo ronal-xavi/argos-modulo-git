@@ -1,0 +1,355 @@
+@if (repo()) {
+  <section class="cambios" aria-label="Cambios del repositorio">
+    <div class="lateral" id="cambios-lista">
+      <div
+        arAnchoRepos
+        [arRedimensionar]="ancho.variable"
+        tabindex="0"
+        [porDefecto]="ancho.porDefecto"
+        [min]="ancho.min"
+        [max]="ancho.max"
+        aria-label="Ancho de la lista de cambios"
+        aria-controls="cambios-lista"
+        [attr.aria-valuemin]="ancho.min"
+        [attr.aria-valuemax]="ancho.max"
+        title="Arrastra para ajustar el ancho. Doble clic para restablecer."
+      ></div>
+      <div class="filtro">
+        <input
+          type="search"
+          placeholder="Filtrar archivos"
+          aria-label="Filtrar archivos cambiados"
+          [value]="filtro()"
+          (input)="filtro.set($event.target.value)"
+        />
+      </div>
+
+      <div class="resumen">
+        <label>
+          <input
+            type="checkbox"
+            [checked]="todosMarcados()"
+            [indeterminate]="!todosMarcados() && totalMarcados() > 0"
+            [disabled]="!puedeMarcarTodos() || ocupado() || cargando() || !!errorEstado()"
+            (click)="$event.preventDefault(); marcarTodos()"
+          />
+          {{ filas().length }}
+          {{ filas().length === 1 ? 'archivo cambiado' : 'archivos cambiados' }}
+        </label>
+        @if (totalMarcados()) {
+          <span>{{ totalMarcados() }} en el commit</span>
+        }
+        <button
+          type="button"
+          class="mas"
+          aria-haspopup="menu"
+          title="Stash y descartar cambios"
+          aria-label="Más acciones: stash y descartar"
+          [attr.aria-expanded]="!!menu() && !menu()?.fila"
+          (click)="abrirMenuMas($event)"
+        >
+          <ar-icono nombre="more" [tamano]="14" />
+        </button>
+      </div>
+
+      <div class="archivos" aria-label="Archivos cambiados">
+        @if (errorEstado()) {
+          <p class="aviso error" role="alert">{{ errorEstado() }}</p>
+        } @else if (cargando() && !filas().length) {
+          <p class="aviso" role="status">Cargando cambios…</p>
+        } @else if (!filas().length) {
+          <p class="aviso">Sin cambios locales.</p>
+        } @else {
+          @for (fila of filtradas(); track fila.ruta) {
+            @let estado = marcaVisible(fila);
+            @let nivelFila = nivelDe(fila);
+            @let marcado = nivelFila === 1;
+            <div
+              class="fila"
+              [class.activa]="filaActiva()?.ruta === fila.ruta"
+              (contextmenu)="abrirMenuFila($event, fila)"
+            >
+              <input
+                type="checkbox"
+                [attr.aria-label]="
+                  (marcado || fila.protegido ? 'Quitar del commit ' : 'Incluir en el commit ') +
+                  fila.ruta
+                "
+                [checked]="marcado"
+                [indeterminate]="nivelFila === 2"
+                [disabled]="
+                  ocupado() || cargando() || estado === 'U' || (fila.protegido && nivelFila === 0)
+                "
+                (click)="$event.preventDefault(); marcarFila(fila)"
+              />
+              <button
+                type="button"
+                [attr.aria-pressed]="filaActiva()?.ruta === fila.ruta"
+                [title]="fila.ruta"
+                (click)="seleccionar(fila.ruta, $event)"
+                (keydown.shift.f10)="abrirMenuFila($event, fila)"
+              >
+                <span class="ruta">
+                  @if (fila.carpeta) {
+                    <span class="carpeta">{{ fila.carpeta.slice(0, -1) }}</span><span
+                      class="separador"
+                      >/</span
+                    >
+                  }
+                  <b>{{ fila.nombre }}</b>
+                </span>
+                @if (fila.protegido) {
+                  <ar-icono class="candado" nombre="lock" title="Contenido protegido" />
+                }
+                @if (reiniciadas().has(fila.ruta)) {
+                  <span
+                    class="reiniciada"
+                    title="El archivo cambió en el disco: la selección de líneas volvió a la del índice."
+                    >cambió</span
+                  >
+                }
+                @if (fila.cifras; as c) {
+                  <span
+                    class="cifras"
+                    [attr.aria-label]="c.agregadas + ' agregadas, ' + c.quitadas + ' quitadas'"
+                    ><i class="add">+{{ c.agregadas }}</i
+                    ><i class="del">−{{ c.quitadas }}</i></span
+                  >
+                }
+                <ar-icono
+                  class="marca"
+                  role="img"
+                  [attr.data-estado]="estado"
+                  [nombre]="marcas[estado].icono"
+                  [tamano]="18"
+                  [title]="marcas[estado].nombre"
+                  [attr.aria-label]="marcas[estado].nombre"
+                />
+              </button>
+            </div>
+          } @empty {
+            <p class="aviso">Ningún archivo coincide con «{{ filtro() }}».</p>
+          }
+        }
+      </div>
+
+      <form class="formulario" (submit)="$event.preventDefault(); commit()">
+        <strong>Preparar commit</strong>
+        <small>{{ totalMarcados() }} de {{ filas().length }} archivos preparados</small>
+        <div class="resumen-commit">
+          @if (avatar(); as letra) {
+            <span class="avatar" aria-hidden="true" [title]="usuario()">{{ letra }}</span>
+          }
+          <input
+            type="text"
+            placeholder="Mensaje"
+            aria-label="Mensaje del commit"
+            autocomplete="off"
+            spellcheck="false"
+            [value]="mensaje()"
+            [disabled]="ocupado()"
+            (input)="mensaje.set($event.target.value)"
+          />
+        </div>
+        <textarea
+          #descripcionCommit
+          placeholder="Descripción"
+          aria-label="Descripción del commit"
+          [value]="descripcion()"
+          [disabled]="ocupado()"
+          (input)="descripcion.set(descripcionCommit.value)"
+        ></textarea>
+
+        @if (errorOperacion()) {
+          <p class="error" role="alert">{{ errorOperacion() }}</p>
+        }
+        @if (errorValidacion()) {
+          <p class="error" role="alert">{{ errorValidacion() }}</p>
+        } @else if (reglasVisibles(); as reglas) {
+          @if (reglas.rama_protegida) {
+            <!-- El aviso con «Crear rama» vive sobre las pestañas, como en la maqueta. -->
+          } @else if (conflicto()) {
+            <p class="error">Resuelve los conflictos antes de hacer el commit.</p>
+          } @else if (tieneProtegidosMarcados()) {
+            <p class="error">Quita los archivos protegidos del commit.</p>
+          } @else if (mensajeValido() && !totalMarcados()) {
+            <p>Incluye al menos un cambio en el commit.</p>
+          }
+        }
+
+        @if (hook(); as resultado) {
+          <p class="hook" [class.error]="resultado.fallo" role="status">
+            <span>{{
+              resultado.enCurso
+                ? 'Ejecutando los hooks del commit…'
+                : resultado.fallo
+                  ? 'Git rechazó el commit en un hook.'
+                  : resultado.modifico
+                    ? 'Commit creado; el hook modificó archivos.'
+                    : 'Commit creado.'
+            }}</span>
+            <button class="tbtn" type="button" (click)="verHook.set(true)">Ver salida</button>
+          </p>
+        }
+
+        <button
+          type="submit"
+          class="boton principal"
+          [disabled]="!puedeCommit()"
+          [title]="puedeCommit() ? '' : motivoCommit()"
+        >
+          {{ ocupado() ? 'Haciendo commit…' : hook()?.fallo ? 'Reintentar commit' : 'Commit' }}
+        </button>
+      </form>
+      <ar-salida-hook [resultado]="hook()" [repo]="nombreRepo()" [(abierto)]="verHook" />
+    </div>
+
+    <section class="detalle" aria-label="Diff del archivo">
+      @if (filaActiva(); as fila) {
+        @if (fila.incluido ?? fila.pendiente) {
+          @let estado = marcaVisible(fila);
+          <header class="cabecera-diff">
+            <ar-icono
+              class="marca"
+              role="img"
+              [attr.data-estado]="estado"
+              [nombre]="marcas[estado].icono"
+              [tamano]="18"
+              [title]="marcas[estado].nombre"
+              [attr.aria-label]="marcas[estado].nombre"
+            />
+            <span class="ruta" [title]="fila.ruta"
+              ><span>{{ fila.carpeta }}</span
+              ><b>{{ fila.nombre }}</b></span
+            >
+            <button
+              type="button"
+              class="tbtn copiar-nombre"
+              aria-label="Copiar nombre del archivo"
+              title="Copiar nombre del archivo"
+              (click)="copiar(fila.nombre, 'nombre')"
+            >
+              <ar-icono nombre="copy" [tamano]="15" />
+            </button>
+          </header>
+          @if (fila.protegido) {
+            <p class="aviso candado"><ar-icono nombre="lock" /> Contenido protegido</p>
+          } @else if (errorDiff()) {
+            <p class="aviso" role="status">{{ errorDiff() }}</p>
+          } @else if (cargandoDiff()) {
+            <p class="aviso" role="status">Cargando diff…</p>
+          } @else if (diff(); as datos) {
+            @if (datos.aviso) {
+              <p class="aviso" role="status" [class.viejo]="diffViejo()">{{ datos.aviso }}</p>
+            } @else {
+              <div class="diff" [class.viejo]="diffViejo()" [attr.aria-busy]="diffViejo()">
+                @for (parte of partes(); track $index) {
+                  @let bloque = parte.bloque;
+                  @let enBloque = estadoBloque(bloque);
+                  <div class="bloque">
+                    <button
+                      type="button"
+                      class="caja"
+                      role="checkbox"
+                      [attr.aria-checked]="enBloque"
+                      [attr.aria-label]="(enBloque === 'true' ? 'Quitar' : 'Incluir') + ' bloque'"
+                      title="Incluir o quitar todo este bloque del commit"
+                      [disabled]="ocupado() || diffViejo()"
+                      (click)="marcarBloque(bloque)"
+                    >
+                      @if (enBloque === 'true') {
+                        <ar-icono nombre="ck" [tamano]="11" />
+                      } @else if (enBloque === 'mixed') {
+                        <ar-icono nombre="mx" [tamano]="11" />
+                      }
+                    </button>
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                    <code>{{ bloque.titulo }}</code>
+                  </div>
+                  @for (linea of parte.lineas; track linea.id) {
+                    <div class="linea" [attr.data-tipo]="linea.tipo">
+                      @if (linea.tipo !== ' ') {
+                        @let enLinea = elegidas().has(linea.id);
+                        <button
+                          type="button"
+                          class="caja"
+                          role="checkbox"
+                          [attr.aria-checked]="enLinea"
+                          [attr.aria-label]="
+                            (enLinea ? 'Quitar' : 'Incluir') +
+                            ' línea ' +
+                            (linea.nueva ?? linea.anterior) +
+                            (linea.tipo === '+' ? ' agregada' : ' eliminada')
+                          "
+                          title="Incluir o quitar esta línea del commit"
+                          [disabled]="ocupado() || diffViejo()"
+                          (click)="marcarLineas([linea.id])"
+                        >
+                          @if (enLinea) {
+                            <ar-icono nombre="ck" [tamano]="11" />
+                          }
+                        </button>
+                      } @else {
+                        <span></span>
+                      }
+                      <span class="numero">{{ linea.anterior }}</span>
+                      <span class="numero">{{ linea.nueva }}</span>
+                      <span class="signo" aria-hidden="true">{{
+                        linea.tipo === '-' ? '−' : linea.tipo === '+' ? '+' : ''
+                      }}</span>
+                      <code>
+                        @for (tk of trozos().get(linea.id); track $index) {
+                          <span [class]="tk.clase">{{ tk.texto }}</span>
+                        }
+                      </code>
+                    </div>
+                    @if (linea.sin_salto) {
+                      <div class="fin-linea">Sin salto de línea al final del archivo</div>
+                    }
+                  }
+                }
+              </div>
+            }
+          }
+        }
+      } @else if (!cargando() && !errorEstado() && !filas().length) {
+        <div class="detalle-vacio">
+          <h3>Sin cambios locales</h3>
+          <p>
+            @if (porSubir()) {
+              Tienes {{ porSubir() }} {{ porSubir() === 1 ? 'commit' : 'commits' }} sin subir a
+              origin.
+            } @else {
+              Todo está al día con origin.
+            }
+          </p>
+          <div class="acciones-vacio">
+            @if (porSubir()) {
+              <button type="button" class="boton principal" (click)="pedirSync('push')">
+                Push origin ↑{{ porSubir() }}
+              </button>
+            } @else {
+              <button type="button" class="boton" (click)="pedirSync('fetch')">Fetch origin</button>
+            }
+            <button type="button" class="boton" (click)="verHistorial()">Ver el historial</button>
+          </div>
+        </div>
+      }
+    </section>
+  </section>
+} @else {
+  <p class="aviso">Selecciona un repositorio para ver sus cambios.</p>
+}
+
+@if (menu(); as abierto) {
+  <ar-menu-contextual
+    [items]="itemsMenu()"
+    [titulo]="abierto.fila?.ruta ?? ''"
+    [x]="abierto.x"
+    [y]="abierto.y"
+    (elegido)="elegirEnMenu($event)"
+    (cerrar)="menu.set(null)"
+  />
+}

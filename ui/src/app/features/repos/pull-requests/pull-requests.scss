@@ -1,0 +1,120 @@
+.descripcion {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.marcas,
+.commits {
+  margin: 0;
+  padding-inline-start: 18px;
+}
+
+.commits {
+  overflow-wrap: anywhere;
+
+  code {
+    color: var(--muted);
+  }
+}
+
+.campos p {
+  margin-top: 8px;
+}
+
+// Se mueve desde la cabecera y se agranda desde la esquina (`arDialogoAjustable`
+// con `[movible]`): cada columna tiene su scroll y la descripción ocupa el alto
+// que sobra.
+.columnas {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.panel {
+  overflow: auto;
+}
+
+.campos {
+  display: flex;
+  flex-direction: column;
+}
+
+.campo-descripcion {
+  flex: 1;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-height: 14rem;
+}
+
+textarea {
+  min-height: 0;
+  resize: none;
+}
+
+// Los selectores de rama, del mismo alto que los campos de texto: una línea más
+// el relleno y el borde de `.inp`. WebKit no aplica el relleno a un `select`.
+select.inp {
+  box-sizing: border-box;
+  height: calc(1lh + 14px);
+}
+
+.lista {
+  background: var(--panel);
+}
+
+.marcas {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+  }
+}
+
+// Marca de una verificación: `mark` de la maqueta.
+.mark {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: var(--r-full);
+  color: var(--win);
+
+  &[data-estado='ok'] {
+    background: var(--ok);
+  }
+
+  &[data-estado='bad'] {
+    background: var(--bad);
+  }
+
+  &[data-estado='wait'] {
+    border: 2px solid var(--line);
+  }
+
+  &[data-estado='run'] {
+    border: 2px solid var(--info);
+    border-right-color: transparent;
+    animation: girar 0.8s linear infinite;
+  }
+}
+
+@keyframes girar {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.adv {
+  min-width: 0;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+
+  b {
+    color: var(--fg);
+  }
+}

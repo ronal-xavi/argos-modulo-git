@@ -1,0 +1,343 @@
+<button
+  class="tbtn boxed disparador"
+  type="button"
+  aria-haspopup="dialog"
+  [disabled]="!repo()"
+  title="Ramas: cambiar, crear, fusionar y eliminar"
+  (click)="abrir()"
+>
+  <ar-icono nombre="branch" [tamano]="14" />
+  <b class="nombre-actual">{{ etiquetaActual() }}</b>
+  @if (actual(); as a) {
+    @if (a.porSubir || a.porBajar) {
+      <span class="cnt">
+        @if (a.porSubir) {
+          <span class="subir" [title]="a.porSubir + ' por subir'">↑{{ a.porSubir }}</span>
+        }
+        @if (a.porBajar) {
+          <span class="bajar" [title]="a.porBajar + ' por bajar'">↓{{ a.porBajar }}</span>
+        }
+      </span>
+    }
+  }
+  <ar-icono nombre="chevD" [tamano]="12" />
+</button>
+
+@if (abierto() && repo(); as r) {
+  <div class="fondo" aria-hidden="true" (click)="cerrar()"></div>
+  <div
+    #dialogo
+    class="dialogo"
+    arDialogoAjustable="ramas"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="ramas-titulo"
+    tabindex="-1"
+    (keydown)="tecladoDialogo($event)"
+  >
+    <header class="cab">
+      <h2 id="ramas-titulo">
+        <ar-icono nombre="branch" [tamano]="16" />
+        <span>Ramas</span>
+      </h2>
+      <span class="sub">{{ r.nombre }} · actual: {{ actual()?.nombre ?? 'ninguna' }}</span>
+      <span class="sp"></span>
+      <button class="btn cerrar" type="button" aria-label="Cerrar" (click)="cerrar()">
+        <ar-icono nombre="x" [tamano]="14" />
+      </button>
+    </header>
+
+    <div class="herramientas">
+      <label class="buscar">
+        <ar-icono nombre="search" [tamano]="13" />
+        <input
+          #buscador
+          type="text"
+          placeholder="Buscar rama…"
+          aria-label="Buscar rama"
+          autocomplete="off"
+          spellcheck="false"
+          [value]="consulta()"
+          (input)="consulta.set(buscador.value)"
+        />
+      </label>
+      <div class="seg" role="group" aria-label="Tipo de ramas">
+        <button
+          type="button"
+          [attr.aria-pressed]="vista() === 'local'"
+          (click)="vista.set('local')"
+        >
+          Locales {{ locales().length }}
+        </button>
+        <button
+          type="button"
+          [attr.aria-pressed]="vista() === 'remota'"
+          (click)="vista.set('remota')"
+        >
+          Remotas {{ remotas().length }}
+        </button>
+      </div>
+      <button class="btn primary" type="button" (click)="mostrarFormulario(true)">
+        <ar-icono nombre="plus" [tamano]="13" />
+        <span>Nueva rama</span>
+      </button>
+    </div>
+
+    @if (creando()) {
+      <form class="nueva" (submit)="$event.preventDefault(); crear()">
+        <div class="fila-form">
+          <input
+            #campoNombre
+            class="inp"
+            type="text"
+            placeholder="feature/RT-045-descripcion"
+            aria-label="Nombre de la rama nueva"
+            autocomplete="off"
+            spellcheck="false"
+            [class.bad]="nombreNuevo() && (!nombreNuevoValido() || nombreNuevoTomado())"
+            [value]="nombreNuevo()"
+            (input)="escribirNombre(campoNombre.value)"
+          />
+          <span class="sub">desde</span>
+          <select
+            #selDesde
+            class="inp"
+            aria-label="Rama de origen"
+            (change)="desde.set(selDesde.value)"
+          >
+            @for (n of opcionesDesde(); track n) {
+              <option [value]="n" [selected]="n === desde()">
+                {{ n }}{{ n === actual()?.nombre ? ' (actual)' : '' }}
+              </option>
+            }
+          </select>
+        </div>
+        <div class="fila-form">
+          <label class="marca">
+            <input
+              type="checkbox"
+              [checked]="cambiarAlCrear()"
+              (change)="cambiarAlCrear.set(!cambiarAlCrear())"
+            />
+            Cambiar a la rama nueva
+          </label>
+          <span class="sp"></span>
+          <button class="btn" type="button" (click)="mostrarFormulario(false)">Cancelar</button>
+          <button class="btn primary" type="submit" [disabled]="!puedeCrear()">Crear rama</button>
+        </div>
+        @if (nombreNuevo() && nombreNuevoTomado()) {
+          <p class="ayuda mal">Ya existe una rama con ese nombre.</p>
+        } @else {
+          <p class="ayuda" [class.mal]="nombreNuevo() && !nombreNuevoValido()">{{ ayudaNombre }}</p>
+        }
+      </form>
+    }
+
+    @if (mensaje(); as m) {
+      <p class="franja" [class]="m.tipo" [attr.role]="m.tipo === 'mal' ? 'alert' : 'status'">
+        <span>{{ m.texto }}</span>
+        @if (ofrecerStash()) {
+          <button class="btn" type="button" (click)="guardarEnStash()">
+            <ar-icono nombre="stash" [tamano]="13" />
+            <span>Guardar en stash…</span>
+          </button>
+        }
+      </p>
+    }
+    @if (error(); as e) {
+      <p class="franja mal" role="alert">{{ e }}</p>
+    }
+
+    @if (confirmar(); as c) {
+      <div class="confirmar" role="alertdialog" aria-label="Confirmar">
+        <span>
+          @switch (c.tipo) {
+            @case ('fusionar') {
+              ¿Fusionar <b>{{ c.rama }}</b> en <b>{{ actual()?.nombre }}</b>? Se crea un commit de
+              fusión. Si hay conflictos, no se hace nada.
+            }
+            @case ('eliminar-local') {
+              ¿Eliminar la rama local <b>{{ c.rama }}</b>? Solo se elimina si ya está fusionada. No
+              se puede recuperar desde Argos.
+            }
+            @case ('eliminar-remota') {
+              ¿Eliminar <b>origin/{{ c.rama }}</b
+              >? Se borra del servidor para todo el equipo y no se puede recuperar desde Argos.
+            }
+          }
+        </span>
+        <span class="sp"></span>
+        <button class="btn" type="button" (click)="confirmar.set(null)">Cancelar</button>
+        <button
+          class="btn"
+          type="button"
+          [class.danger]="c.tipo !== 'fusionar'"
+          [class.primary]="c.tipo === 'fusionar'"
+          [disabled]="ocupado()"
+          (click)="confirmarAccion()"
+        >
+          {{ c.tipo === 'fusionar' ? 'Fusionar' : 'Eliminar' }}
+        </button>
+      </div>
+    }
+
+    <div class="lista" role="list">
+      @for (b of visibles(); track b.nombre) {
+        <div class="bloque" role="listitem">
+          @if (renombrando(); as ren) {
+            @if (ren.rama === b.nombre) {
+              <div class="rama">
+                <ar-icono nombre="branch" [tamano]="14" />
+                <div class="renombre">
+                  <input
+                    #campoRenombre
+                    class="inp"
+                    type="text"
+                    autocomplete="off"
+                    spellcheck="false"
+                    [attr.aria-label]="'Nuevo nombre de ' + b.nombre"
+                    [class.bad]="!renombreValido()"
+                    [value]="ren.valor"
+                    (input)="renombrando.set({ rama: ren.rama, valor: campoRenombre.value })"
+                    (keydown.enter)="renombrar()"
+                  />
+                  <button
+                    class="btn primary"
+                    type="button"
+                    [disabled]="!renombreValido() || ocupado()"
+                    (click)="renombrar()"
+                  >
+                    Renombrar
+                  </button>
+                  <button class="btn" type="button" (click)="renombrando.set(null)">
+                    Cancelar
+                  </button>
+                </div>
+              </div>
+            }
+          }
+          @if (renombrando()?.rama !== b.nombre) {
+            <div class="rama" [class.actual]="b.actual">
+              <ar-icono [nombre]="b.actual ? 'ck' : 'branch'" [tamano]="14" />
+              <div class="nombre-rama">
+                <b [title]="b.nombre">
+                  @if (vista() === 'remota') {
+                    <span class="origen">origin/</span>
+                  }
+                  {{ b.nombre }}
+                </b>
+                @if (b.actual) {
+                  <span class="pill ok">Actual</span>
+                }
+                @if (b.protegida) {
+                  <span class="pill muted" title="Rama protegida: no se elimina ni se renombra">
+                    <ar-icono nombre="lockS" [tamano]="12" />
+                    protegida
+                  </span>
+                }
+                @if (vista() === 'local' && !b.existeRemota) {
+                  <span class="pill warn" title="Esta rama aún no se ha publicado">
+                    aún no existe en origin
+                  </span>
+                }
+                @if (vista() === 'remota' && !b.existeLocal) {
+                  <span class="pill muted" title="No hay copia local">solo existe en origin</span>
+                }
+                @if (b.existeLocal && (b.porSubir || b.porBajar)) {
+                  <span class="cnt">
+                    @if (b.porSubir) {
+                      <span class="subir" [title]="b.porSubir + ' por subir'"
+                        >↑{{ b.porSubir }}</span
+                      >
+                    }
+                    @if (b.porBajar) {
+                      <span class="bajar" [title]="b.porBajar + ' por bajar'"
+                        >↓{{ b.porBajar }}</span
+                      >
+                    }
+                  </span>
+                }
+              </div>
+              <div class="acciones-rama">
+                @if (!b.actual) {
+                  <button class="btn" type="button" [disabled]="ocupado()" (click)="cambiar(b)">
+                    {{ b.existeLocal ? 'Cambiar' : 'Cambiar (crea local)' }}
+                  </button>
+                } @else {
+                  <span class="sub">Rama actual</span>
+                }
+                <button
+                  class="tbtn mas"
+                  type="button"
+                  aria-haspopup="true"
+                  [attr.aria-expanded]="menu() === b.nombre"
+                  [attr.aria-label]="'Más acciones de ' + b.nombre"
+                  title="Más acciones"
+                  (click)="alternarMenu(b.nombre)"
+                >
+                  <ar-icono nombre="more" [tamano]="14" />
+                </button>
+              </div>
+            </div>
+            @if (menu() === b.nombre) {
+              <div class="menu" role="group" [attr.aria-label]="'Acciones de ' + b.nombre">
+                <button
+                  class="btn"
+                  type="button"
+                  [disabled]="!!motivo(b, 'fusionar')"
+                  [title]="motivo(b, 'fusionar') ?? ''"
+                  (click)="pedirConfirmacion({ tipo: 'fusionar', rama: b.nombre })"
+                >
+                  <ar-icono nombre="pull" [tamano]="13" />
+                  <span>Fusionar en {{ actual()?.nombre }}…</span>
+                </button>
+                <button
+                  class="btn"
+                  type="button"
+                  [disabled]="!!motivo(b, 'renombrar')"
+                  [title]="motivo(b, 'renombrar') ?? ''"
+                  (click)="empezarRenombre(b)"
+                >
+                  <ar-icono nombre="edit" [tamano]="13" />
+                  <span>Renombrar…</span>
+                </button>
+                <button
+                  class="btn"
+                  type="button"
+                  [disabled]="!!motivo(b, 'eliminar-local')"
+                  [title]="motivo(b, 'eliminar-local') ?? ''"
+                  (click)="pedirConfirmacion({ tipo: 'eliminar-local', rama: b.nombre })"
+                >
+                  <ar-icono nombre="trash" [tamano]="13" />
+                  <span>Eliminar rama local</span>
+                </button>
+                <button
+                  class="btn"
+                  type="button"
+                  [disabled]="!!motivo(b, 'eliminar-remota')"
+                  [title]="motivo(b, 'eliminar-remota') ?? ''"
+                  (click)="pedirConfirmacion({ tipo: 'eliminar-remota', rama: b.nombre })"
+                >
+                  <ar-icono nombre="trash" [tamano]="13" />
+                  <span>Eliminar rama remota</span>
+                </button>
+              </div>
+            }
+          }
+        </div>
+      } @empty {
+        <p class="vacio">
+          @if (consulta().trim()) {
+            Ninguna rama coincide con «{{ consulta().trim() }}».
+          } @else {
+            No hay ramas {{ vista() === 'local' ? 'locales' : 'remotas' }}.
+          }
+        </p>
+      }
+    </div>
+
+    <footer class="pie">
+      Para cambiar de rama con cambios sin guardar, primero haz commit o guárdalos en un stash.
+    </footer>
+  </div>
+}

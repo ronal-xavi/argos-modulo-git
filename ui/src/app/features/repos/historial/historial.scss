@@ -1,0 +1,496 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  background: var(--code-bg);
+}
+
+.barra {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  grid-area: 1/1/2/-1;
+  min-width: 0;
+  overflow-x: auto;
+  padding: 6px 12px;
+  min-height: 42px;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+
+  .seg {
+    flex: 0 0 240px;
+    white-space: nowrap;
+
+    button {
+      flex: 1;
+    }
+  }
+}
+
+.cuenta {
+  margin-left: auto;
+  font-size: var(--small);
+  color: var(--muted);
+}
+
+.vacio,
+.error,
+.nota {
+  margin: 0;
+  padding: 12px 14px;
+  font-size: var(--normal);
+  color: var(--faint);
+}
+
+.error {
+  color: var(--bad);
+}
+
+.partes {
+  --ancho-archivos: min(42%, var(--repos-ancho-cambios, 360px));
+  display: grid;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  grid-template-columns: minmax(0, var(--ancho-archivos)) minmax(0, 1fr);
+  grid-template-rows: min-content var(--alto-commits, 32%) 0 minmax(0, 1fr);
+  position: relative;
+  background: var(--win);
+  container-type: inline-size;
+}
+
+.sub {
+  display: flex;
+  align-items: center;
+  margin-left: auto;
+  gap: 10px;
+  white-space: nowrap;
+}
+@container (max-width: 620px) {
+  .cuenta {
+    display: none;
+  }
+  .barra .seg {
+    flex-basis: 195px;
+  }
+}
+.lista,
+.partes > .vacio,
+.partes > .error {
+  grid-area: 2/1/3/-1;
+  border-bottom: 1px solid var(--line);
+  overflow: auto;
+}
+.reparto.rz {
+  position: relative;
+  grid-area: 3/1/4/-1;
+  height: 8px;
+  top: -4px;
+  z-index: 2;
+}
+.partes > [arAnchoRepos] {
+  grid-area: 4/1/5/2;
+  position: relative;
+  justify-self: end;
+  right: -4px;
+  height: 100%;
+  z-index: 1;
+}
+.izquierda {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: fit-content(40%) minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+  background: var(--panel);
+  border-right: 1px solid var(--line);
+}
+
+.panel-diff {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.lista {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overflow-anchor: none;
+  overscroll-behavior-y: contain;
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: inset 0 0 0 2px var(--accent);
+  }
+}
+
+.alto {
+  position: relative;
+}
+
+.fila {
+  position: absolute;
+  inset-inline: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-right: 10px;
+  border-bottom: 1px solid var(--line);
+  font-size: var(--normal);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--raised);
+  }
+
+  &[aria-selected='true'] {
+    background: var(--sel);
+    box-shadow: inset 2px 0 0 var(--sel-line);
+  }
+}
+
+.grafo {
+  flex: none;
+  display: block;
+}
+
+.fila:not(:has(.grafo)) .mensaje {
+  padding-left: 12px;
+}
+
+.mensaje {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+}
+
+.ramas {
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-weight: 600;
+}
+
+.linea2 {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--f-mono);
+  font-size: var(--tiny);
+  color: var(--muted);
+}
+
+.asunto {
+  font-weight: 600;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nombre-ref {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ref {
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 1px solid var(--faint);
+  border-radius: var(--r-xs);
+  padding: 0 6px;
+  font-size: var(--small);
+  line-height: 18px;
+  color: var(--muted);
+
+  &.remota {
+    border-style: dashed;
+  }
+
+  &.actual {
+    border-color: var(--ok);
+    background: color-mix(in srgb, var(--ok) 18%, transparent);
+    color: var(--fg);
+  }
+
+  i {
+    flex: none;
+    width: 7px;
+    height: 7px;
+    border-radius: var(--r-full);
+    background: var(--ok);
+  }
+}
+
+.hash {
+  color: var(--accent);
+  font-size: inherit;
+}
+
+.detalle {
+  grid-area: 4/1/5/-1;
+  display: grid;
+  grid-template-columns: minmax(0, var(--ancho-archivos)) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+  > p {
+    grid-column: 1/-1;
+    overflow: auto;
+  }
+}
+
+.encabezado {
+  min-height: 0;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--line);
+
+  h3 {
+    margin: 0 0 4px;
+    font-size: var(--medium);
+    user-select: text;
+  }
+
+  .cuerpo {
+    margin: 0 0 6px;
+    padding: 0;
+    font-size: var(--normal);
+    color: var(--muted);
+    white-space: pre-wrap;
+    user-select: text;
+  }
+
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    font-size: var(--small);
+    color: var(--muted);
+
+    code {
+      color: var(--accent);
+      user-select: text;
+    }
+  }
+}
+
+.arbol {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-top: 1px solid var(--line);
+}
+
+.titulo-arbol {
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font-size: var(--small);
+}
+
+.archivos {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 4px 0;
+}
+
+.cabecera-archivo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--tab-h);
+  padding: 0 12px;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+  font-size: var(--normal);
+}
+
+.ruta-archivo {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  .dir {
+    color: var(--muted);
+  }
+}
+
+.carpeta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  font-size: var(--small);
+  color: var(--faint);
+
+  span {
+    // Recorta el inicio. El bdi conserva el orden de la ruta.
+    min-width: 0;
+    direction: rtl;
+    text-align: left;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.archivo {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px 3px 24px;
+  font-size: var(--normal);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--raised);
+  }
+
+  &[aria-selected='true'] {
+    background: var(--sel);
+    box-shadow: inset 2px 0 0 var(--sel-line);
+  }
+
+  .nombre {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .candado {
+    color: var(--lock);
+  }
+}
+
+.est-A {
+  color: var(--ok);
+}
+
+.est-M,
+.est-R {
+  color: var(--warn);
+}
+
+.est-D {
+  color: var(--bad);
+}
+
+.diff {
+  flex: 1;
+  overflow: auto;
+  min-width: 0;
+  min-height: 0;
+  background: var(--code-bg);
+}
+
+.aviso {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 14px;
+  font-size: var(--normal);
+  color: var(--lock);
+}
+
+.lineas {
+  min-width: max-content;
+  font-family: var(--code-font);
+  font-size: var(--code-fs);
+  line-height: 1.55;
+}
+
+.linea {
+  display: grid;
+  grid-template-columns: 44px 44px 18px minmax(0, 1fr);
+  user-select: text;
+
+  .num {
+    padding-right: 8px;
+    text-align: right;
+    color: var(--faint);
+    user-select: none;
+  }
+
+  /* Columna de signo, como `.gm` de la maqueta. */
+  .signo {
+    text-align: center;
+    color: var(--muted);
+    user-select: none;
+  }
+
+  .texto {
+    padding: 0 12px 0 0;
+    white-space: pre;
+  }
+
+  &.add {
+    background: color-mix(in srgb, var(--ok) 14%, transparent);
+
+    .signo {
+      color: var(--ok);
+    }
+  }
+
+  &.del {
+    background: color-mix(in srgb, var(--bad) 13%, transparent);
+
+    .signo {
+      color: var(--bad);
+    }
+  }
+
+  &.hunk {
+    color: var(--info);
+    background: color-mix(in srgb, var(--info) 9%, transparent);
+  }
+
+  &.meta {
+    color: var(--faint);
+  }
+}
+
+.encabezado small {
+  display: block;
+  text-transform: uppercase;
+  color: var(--muted);
+  font-size: var(--tiny);
+  margin-bottom: 8px;
+}
+
+@container (min-width: 650px) {
+  .mensaje {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 32%);
+    align-items: center;
+  }
+  .mensaje .linea2 {
+    grid-column: 2;
+    grid-row: 1;
+    color: var(--muted);
+  }
+  .mensaje .ramas {
+    grid-column: 1;
+  }
+}

@@ -1,0 +1,157 @@
+// Se mueve desde la cabecera y se agranda desde la esquina (`arDialogoAjustable`
+// con `[movible]`). Con un alto propio, la salida usa todo el espacio.
+dialog {
+  width: min(46rem, calc(100vw - 2rem));
+  height: min(32rem, calc(100dvh - 2rem));
+}
+
+.cabecera {
+  flex-wrap: nowrap;
+
+  .encabezado {
+    flex: 0 1 auto;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  h2 {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .btn {
+    flex: none;
+  }
+}
+
+.marca {
+  &[data-estado='ok'] {
+    color: var(--ok);
+    background: color-mix(in srgb, var(--ok) 14%, transparent);
+  }
+
+  &[data-estado='bad'] {
+    color: var(--bad);
+    background: color-mix(in srgb, var(--bad) 14%, transparent);
+  }
+
+  &[data-estado='run'] {
+    color: var(--info);
+    background: color-mix(in srgb, var(--info) 14%, transparent);
+  }
+}
+
+// Anillo que gira mientras corre un paso (como `ar-estado-pipeline` en curso).
+.giro {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-inline-start: 4px;
+  vertical-align: -1px;
+  border: 2px solid var(--info);
+  border-right-color: transparent;
+  border-radius: var(--r-full);
+  animation: girar 0.8s linear infinite;
+
+  .marca & {
+    width: 14px;
+    height: 14px;
+    margin: 0;
+  }
+}
+
+@keyframes girar {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .giro {
+    animation: none;
+  }
+}
+
+.cuerpo {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 16px;
+  overflow: hidden;
+}
+
+.nota {
+  flex: none;
+  padding: 8px 12px;
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--warn) 12%, transparent);
+  box-shadow: inset 3px 0 0 var(--warn);
+}
+
+// Datos separados por «·», con su espacio aunque cambie el texto.
+.resumen {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  column-gap: 6px;
+  color: var(--muted);
+  font-size: var(--small);
+
+  [data-estado='ok'] {
+    color: var(--ok);
+  }
+
+  [data-estado='bad'] {
+    color: var(--bad);
+    font-weight: 600;
+  }
+}
+
+// Cada línea sin cortar: lo ancho hace scroll dentro de su recuadro.
+.salida {
+  flex: 1;
+  min-height: 0;
+  padding-block: 8px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--code-bg);
+  font-family: var(--f-mono);
+  font-size: var(--small);
+  line-height: 1.6;
+  user-select: text;
+}
+
+.linea {
+  min-width: 100%;
+  width: max-content;
+  min-height: 1lh;
+  padding-inline: 12px;
+  white-space: pre;
+
+  &[data-estado='bad'] {
+    background: color-mix(in srgb, var(--bad) 10%, transparent);
+  }
+}
+
+.relleno {
+  color: var(--muted);
+}
+
+.paso {
+  font-weight: 600;
+}
+
+[data-estado='ok'] .paso {
+  color: var(--ok);
+}
+
+[data-estado='bad'] .paso {
+  color: var(--bad);
+}
+
+[data-estado='omitido'] .paso {
+  color: var(--muted);
+  font-weight: 400;
+}

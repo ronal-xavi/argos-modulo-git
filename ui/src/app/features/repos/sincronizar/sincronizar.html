@@ -1,0 +1,70 @@
+<div class="grupo" role="group" aria-label="Sincronizar con origin">
+  <button
+    class="ico"
+    type="button"
+    aria-label="Fetch origin"
+    [class.girando]="ocupado() === 'fetch'"
+    [disabled]="!disponible()"
+    [title]="tituloFetch()"
+    (click)="fetch()"
+  >
+    <ar-icono nombre="sync" [tamano]="14" />
+  </button>
+  <button
+    class="ico bajar"
+    type="button"
+    aria-label="Pull origin"
+    [class.on]="!!estado()?.porBajar"
+    [disabled]="!disponible() || !estado()?.rama || !estado()?.porBajar"
+    [title]="
+      estado()?.porBajar
+        ? 'Pull origin: traer ' + estado()?.porBajar + ' commit(s) (solo avance simple)'
+        : 'Pull origin: nada que traer'
+    "
+    (click)="pull()"
+  >
+    <ar-icono nombre="pull" [tamano]="14" />
+    @if (estado()?.porBajar; as n) {
+      <span class="bdg">{{ n }}</span>
+    }
+  </button>
+  <button
+    class="ico subir"
+    type="button"
+    [attr.aria-label]="publicar() ? 'Publicar en origin' : 'Push origin'"
+    [class.on]="!!estado()?.porSubir || (publicar() && !!estado()?.rama)"
+    [class.texto]="publicar()"
+    [disabled]="!puedeSubir()"
+    [title]="tituloSubir()"
+    (click)="pedirSubida()"
+  >
+    <ar-icono nombre="push" [tamano]="14" />
+    @if (publicar()) {
+      <span>Publicar</span>
+    } @else if (estado()?.porSubir; as n) {
+      <span class="bdg">{{ n }}</span>
+    }
+  </button>
+</div>
+
+@if (confirmando()) {
+  @if (estado(); as e) {
+    <div class="panel">
+      <p class="texto" role="alertdialog" aria-label="Confirmar subida">
+        @if (publicar()) {
+          Publicar <b>{{ e.rama }}</b> en <b>{{ e.destino }}</b>. Se crea la rama en el servidor y
+          queda enlazada.
+        } @else {
+          Subir {{ e.porSubir }} {{ e.porSubir === 1 ? 'commit' : 'commits' }} de
+          <b>{{ e.rama }}</b> a <b>{{ e.destino }}</b>. Argos nunca fuerza el push.
+        }
+      </p>
+      <div class="botones">
+        <button class="btn" type="button" (click)="cerrarPanel()">Cancelar</button>
+        <button class="btn primary" type="button" (click)="confirmarSubida()">
+          {{ publicar() ? 'Publicar' : 'Subir' }}
+        </button>
+      </div>
+    </div>
+  }
+}

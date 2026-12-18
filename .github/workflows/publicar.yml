@@ -1,0 +1,16 @@
+# Al crear un tag vX.Y.Z, compila el módulo, lo firma y publica el .argos en el release.
+# Necesita el secreto ARGOS_EDITOR_PEM con la clave privada del editor.
+name: Publicar
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+jobs:
+  publicar:
+    permissions:
+      contents: write
+    uses: ronal-xavi/argos-sdk/.github/workflows/publicar-modulo.yml@v2.1.0
+    secrets:
+      ARGOS_EDITOR_PEM: ${{ secrets.ARGOS_EDITOR_PEM }}

@@ -1,0 +1,274 @@
+<button
+  class="tbtn boxed herramienta"
+  type="button"
+  aria-label="Pipelines"
+  [hidden]="true"
+  title="Pipelines del repositorio"
+  [disabled]="!repo()"
+  (click)="abrir()"
+>
+  <ar-icono nombre="pipe" />
+</button>
+
+<dialog #dialogo role="region" aria-labelledby="pipeline-titulo" (cancel)="cancelar($event)">
+  @if (abierta()) {
+    <header class="cabecera" data-arrastre>
+      @if (seleccion()) {
+        <button
+          class="btn accion"
+          type="button"
+          aria-label="Volver"
+          title="Volver a las ejecuciones"
+          (click)="volver()"
+        >
+          <ar-icono nombre="flecha_izquierda" /> <span class="texto">Volver</span>
+        </button>
+      }
+      <span class="marca"><ar-icono nombre="pipe" [tamano]="18" /></span>
+      <div class="encabezado">
+        <h2 id="pipeline-titulo">
+          {{
+            seleccion()
+              ? detalle()?.ejecucion?.nombre || seleccion()?.nombre || 'Ejecución'
+              : 'Pipelines'
+          }}
+        </h2>
+        <span class="muted">{{ repo()?.nombre }}</span>
+        @if (seleccion(); as ejecucion) {
+          <span class="muted mono">
+            · #{{ ejecucion.numero || ejecucion.id }} · {{ ejecucion.rama }}</span
+          >
+        }
+      </div>
+      <span class="espacio"></span>
+      <button
+        class="btn accion"
+        type="button"
+        aria-label="Actualizar"
+        title="Actualizar"
+        [disabled]="cargando()"
+        (click)="actualizar()"
+      >
+        <ar-icono nombre="sync" /> <span class="texto">Actualizar</span>
+      </button>
+      @if (seleccion(); as ejecucion) {
+        <button
+          class="btn accion"
+          type="button"
+          [attr.aria-label]="'Abrir en ' + (lista()?.proveedor || 'el proveedor')"
+          [title]="'Abrir en ' + (lista()?.proveedor || 'el proveedor')"
+          (click)="abrirEnProveedor(ejecucion.id)"
+        >
+          <ar-icono nombre="open" />
+          <span class="texto">Abrir en {{ lista()?.proveedor || 'el proveedor' }}</span>
+        </button>
+      }
+      <button class="btn" type="button" aria-label="Cerrar" data-foco (click)="cerrar()">
+        <ar-icono nombre="x" [tamano]="14" />
+      </button>
+    </header>
+    @if (error()) {
+      <p class="aviso error" role="alert">{{ error() }}</p>
+    }
+
+    @if (!seleccion()) {
+      <form class="filtros" (submit)="$event.preventDefault(); cargarLista()">
+        <label class="campo"
+          >Rama
+          <input
+            class="inp mono"
+            #filtroRama
+            [value]="rama()"
+            (input)="rama.set(filtroRama.value)"
+            placeholder="Todas"
+          />
+        </label>
+        <label class="campo"
+          >Commit
+          <input
+            class="inp mono"
+            #filtroCommit
+            [value]="commit()"
+            (input)="commit.set(filtroCommit.value)"
+            maxlength="64"
+            placeholder="Todos"
+          />
+        </label>
+        <button class="btn" type="submit" [disabled]="cargando()">Filtrar</button>
+      </form>
+      <section class="cuerpo ejecuciones" aria-label="Ejecuciones" [attr.aria-busy]="cargando()">
+        @if (cargando()) {
+          <p class="vacio" role="status">Consultando ejecuciones…</p>
+        }
+        @if (lista(); as datos) {
+          <div class="resumen">
+            <strong class="meta"
+              ><span
+                >{{ datos.ejecuciones.length }}
+                {{ datos.ejecuciones.length === 1 ? 'ejecución' : 'ejecuciones' }}</span
+              ><span aria-hidden="true">·</span
+              ><span>{{ fallidas() }} {{ fallidas() === 1 ? 'fallida' : 'fallidas' }}</span></strong
+            >
+            <span class="muted">Actualizado {{ fecha(actualizada()) }}</span>
+            @if (datos.limitada) {
+              <span class="muted">Resultados limitados a las ejecuciones recientes.</span>
+            }
+          </div>
+          @for (ejecucion of datos.ejecuciones; track ejecucion.id) {
+            <article class="tarjeta">
+              <div class="metadatos">
+                <strong>{{ ejecucion.nombre || repo()?.nombre }}</strong>
+                <small class="mono muted"
+                  >#{{ ejecucion.numero || ejecucion.id }} · {{ fecha(ejecucion.fecha) }}</small
+                >
+                <span class="meta muted"
+                  ><span class="rama"
+                    ><ar-icono nombre="branch" /> {{ ejecucion.rama || 'Sin rama' }}</span
+                  >
+                  @if (ejecucion.solicitante) {
+                    <span aria-hidden="true">·</span><span>{{ ejecucion.solicitante }}</span>
+                  }
+                  @if (ejecucion.disparador) {
+                    <span aria-hidden="true">·</span><span>{{ ejecucion.disparador }}</span>
+                  }
+                </span>
+              </div>
+              <div class="metadatos">
+                <code [title]="ejecucion.commit">{{ ejecucion.commit.slice(0, 12) }}</code>
+                <span class="estado" [attr.data-estado]="ejecucion.estado"
+                  ><ar-estado-pipeline [estado]="ejecucion.estado" [tamano]="14" />
+                  {{ estados[ejecucion.estado] }}</span
+                >
+              </div>
+              <div class="acciones">
+                <button class="btn" type="button" (click)="verDetalle(ejecucion)">
+                  Ver detalle
+                </button>
+                <button class="btn" type="button" (click)="abrirEnProveedor(ejecucion.id)">
+                  Abrir en {{ datos.proveedor }}
+                </button>
+              </div>
+            </article>
+          } @empty {
+            <p class="vacio">Sin ejecuciones para estos filtros.</p>
+          }
+        }
+      </section>
+    } @else {
+      <div class="cuerpo columnas" [attr.aria-busy]="cargando()">
+        <section class="panel arbol" aria-label="Etapas y tareas">
+          @if (cargando() && !detalle()) {
+            <p class="vacio" role="status">Consultando etapas y tareas…</p>
+          }
+          @if (filas().length) {
+            <div class="resumen-arbol">
+              <span class="meta">
+                <span
+                  >{{ resumenArbol().tareas }}
+                  {{ resumenArbol().tareas === 1 ? 'tarea' : 'tareas' }}</span
+                >
+                @if (resumenArbol().fallidas) {
+                  <span aria-hidden="true">·</span>
+                  <span class="estado" data-estado="fallida"
+                    >{{ resumenArbol().fallidas }}
+                    {{ resumenArbol().fallidas === 1 ? 'fallida' : 'fallidas' }}</span
+                  >
+                }
+              </span>
+              <span class="mono muted">{{ resumenArbol().duracion }}</span>
+            </div>
+          }
+          @for (fila of filas(); track fila.nodo.id) {
+            <button
+              class="nodo"
+              type="button"
+              [class.etapa]="fila.clase === 'etapa'"
+              [class.trabajo]="fila.clase === 'trabajo'"
+              [class.tarea]="fila.clase === 'tarea'"
+              [style.--nivel]="fila.nivel"
+              [title]="fila.nodo.nombre + ' · ' + estados[fila.nodo.estado]"
+              [attr.aria-expanded]="fila.tieneHijos ? fila.expandido : null"
+              [attr.aria-pressed]="fila.tieneHijos ? null : nodo()?.id === fila.nodo.id"
+              (click)="fila.tieneHijos ? alternar(fila.nodo.id) : verLog(fila.nodo)"
+            >
+              <span class="chevron" [class.cerrado]="!fila.expandido">
+                @if (fila.tieneHijos) {
+                  <ar-icono nombre="chevD" [tamano]="12" />
+                }
+              </span>
+              <ar-estado-pipeline
+                [estado]="fila.nodo.estado"
+                [tamano]="fila.clase === 'tarea' ? 14 : 16"
+              />
+              <span class="nombre">{{ fila.nodo.nombre }}</span>
+              <span class="tiempo">{{ fila.duracion }}</span>
+            </button>
+          } @empty {
+            @if (detalle()) {
+              <p class="vacio">La ejecución todavía no tiene etapas o tareas.</p>
+            }
+          }
+        </section>
+
+        <section class="panel detalle" aria-label="Log de la tarea">
+          @if (nodo(); as tarea) {
+            <div class="cabecera-log">
+              <ar-estado-pipeline [estado]="tarea.estado" [tamano]="20" />
+              <div class="titulo-log">
+                <h3 [title]="tarea.nombre">{{ tarea.nombre }}</h3>
+                <span class="meta muted">
+                  <span class="estado" [attr.data-estado]="tarea.estado">{{
+                    estados[tarea.estado]
+                  }}</span>
+                  <span aria-hidden="true">·</span>
+                  <span>{{ tarea.tipo }}</span>
+                  @if (tarea.inicio) {
+                    <span aria-hidden="true">·</span>
+                    <span class="mono">{{ fecha(tarea.inicio) }}</span>
+                  }
+                  @if (duracion(tarea.inicio, tarea.fin); as tiempo) {
+                    <span aria-hidden="true">·</span>
+                    <span class="mono">{{ tiempo }}</span>
+                  }
+                </span>
+              </div>
+              @if (tarea.tieneLog) {
+                <button
+                  class="btn"
+                  type="button"
+                  (click)="abrirEnProveedor(seleccion()!.id, tarea.id)"
+                >
+                  Abrir log completo
+                </button>
+              }
+            </div>
+            @if (leyendo()) {
+              <p class="log-aviso" role="status">Consultando log…</p>
+            } @else if (errorLog()) {
+              <p class="log-aviso error" role="alert">{{ errorLog() }}</p>
+            } @else if (lineas().length) {
+              <p class="log-aviso muted">
+                {{
+                  log()?.truncado
+                    ? 'Primeras ' + lineas().length + ' líneas'
+                    : lineas().length + ' líneas'
+                }}
+              </p>
+              <ol class="log" aria-label="Salida de la tarea">
+                @for (linea of lineas(); track $index) {
+                  <li>
+                    <code>{{ linea }}</code>
+                  </li>
+                }
+              </ol>
+            } @else {
+              <p class="log-aviso muted">Sin salida disponible para esta tarea.</p>
+            }
+          } @else if (detalle()) {
+            <p class="muted sin-tarea">Selecciona una tarea para ver su estado y su log.</p>
+          }
+        </section>
+      </div>
+    }
+  }
+</dialog>

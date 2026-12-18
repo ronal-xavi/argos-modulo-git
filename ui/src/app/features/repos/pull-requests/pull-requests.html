@@ -1,0 +1,388 @@
+<button
+  class="tbtn boxed herramienta"
+  type="button"
+  title="Pull request de esta rama"
+  aria-label="Pull request"
+  [hidden]="true"
+  [disabled]="!repo()"
+  (click)="abrir('formulario')"
+>
+  <ar-icono nombre="pr" />
+</button>
+
+<dialog #dialogo role="region" aria-labelledby="pr-titulo-dialogo" (cancel)="cancelar($event)">
+  @if (vista(); as pantalla) {
+    <header class="cabecera" data-arrastre>
+      <span class="marca"><ar-icono nombre="pr" [tamano]="18" /></span>
+      <div class="encabezado">
+        <h2 id="pr-titulo-dialogo">
+          {{ pantalla === 'formulario' ? 'Pull Request' : 'Pull requests del repo' }}
+        </h2>
+        <span class="muted">{{ repo()?.nombre }}</span>
+      </div>
+      <span class="espacio"></span>
+      @if (pantalla === 'lista') {
+        <button
+          class="btn accion"
+          type="button"
+          [disabled]="cargando() || mutando()"
+          (click)="cargarLista()"
+        >
+          <ar-icono nombre="sync" /> Actualizar
+        </button>
+      } @else if (origen() && destino()) {
+        <span class="chip">{{ origen() }}</span>
+        <span aria-hidden="true">→</span>
+        <span class="chip">{{ destino() }}</span>
+      }
+      <button
+        class="btn"
+        type="button"
+        aria-label="Cerrar"
+        [attr.data-foco]="pantalla === 'lista' ? '' : null"
+        [disabled]="mutando()"
+        (click)="cerrar()"
+      >
+        <ar-icono nombre="x" [tamano]="14" />
+      </button>
+    </header>
+
+    @if (error()) {
+      <p class="aviso error" role="alert">{{ error() }}</p>
+    }
+
+    @if (pantalla === 'lista') {
+      @if (resultado(); as creado) {
+        <section class="aviso" aria-label="Resultado del pull request">
+          <div class="acciones">
+            <strong>Pull request #{{ creado.id }} creado como borrador</strong>
+            <button class="tbtn" type="button" (click)="abrirEnProveedor('pr_abrir', creado.id)">
+              Abrir en el proveedor
+            </button>
+            @if (pendientes().length && creado.proveedor === 'Azure DevOps') {
+              <button class="btn" type="button" [disabled]="mutando()" (click)="reintentar()">
+                {{ mutando() ? 'Verificando…' : 'Reintentar vínculos' }}
+              </button>
+            }
+          </div>
+          @for (vinculo of creado.vinculos; track vinculo.id) {
+            <div [class.error]="!vinculo.verificado">#{{ vinculo.id }} · {{ vinculo.mensaje }}</div>
+          }
+        </section>
+      }
+      <div class="cuerpo columnas">
+        <section
+          class="panel lista"
+          aria-label="Pull requests del repositorio"
+          [attr.aria-busy]="cargando()"
+        >
+          @if (cargando() && !lista()) {
+            <p class="vacio" role="status">Consultando al proveedor…</p>
+          } @else {
+            @for (item of lista()?.pullRequests; track item.id) {
+              <button
+                class="fila"
+                type="button"
+                [attr.aria-pressed]="pr()?.id === item.id"
+                (click)="seleccionado.set(item.id)"
+              >
+                <strong>{{ item.titulo }}</strong>
+                <small
+                  >#{{ item.id }} · {{ item.origen }} → {{ item.destino }} ·
+                  {{ item.estado }}</small
+                >
+              </button>
+            } @empty {
+              @if (!error()) {
+                <p class="vacio">Sin pull requests.</p>
+              }
+            }
+          }
+        </section>
+        <section class="panel detalle" aria-label="Detalle del pull request">
+          @if (pr(); as actual) {
+            <div class="acciones">
+              <span class="mono">#{{ actual.id }}</span
+              ><span
+                class="pill"
+                [class.info]="actual.estado === 'Activo'"
+                [class.ok]="actual.estado === 'Fusionado'"
+                [class.muted]="actual.estado !== 'Activo' && actual.estado !== 'Fusionado'"
+                >{{ actual.estado }}</span
+              >
+            </div>
+            <h3>{{ actual.titulo }}</h3>
+            <div class="acciones">
+              <span class="chip">{{ actual.origen }}</span><span>hacia</span
+              ><span class="chip">{{ actual.destino }}</span>
+            </div>
+            <h4>Descripción</h4>
+            <p class="descripcion">{{ actual.descripcion || 'Sin descripción.' }}</p>
+            <h4>Work items</h4>
+            <div class="acciones">
+              @for (id of actual.workItems; track id) {
+                <span class="chip">#{{ id }}</span>
+              } @empty {
+                <span class="muted">Sin work items visibles.</span>
+              }
+            </div>
+            <h4>Para completar</h4>
+            <ul class="marcas" aria-label="Para completar">
+              @for (v of paraCompletar(); track v.texto) {
+                <li>
+                  <ng-container
+                    [ngTemplateOutlet]="marca"
+                    [ngTemplateOutletContext]="{ $implicit: v.estado }"
+                  />{{ v.texto }}
+                </li>
+              }
+            </ul>
+          }
+        </section>
+      </div>
+      @if (publicado(); as id) {
+        <p class="aviso" role="status">
+          Pull request #{{ id }} publicado: ya está listo para revisión.
+        </p>
+      }
+      <footer class="pie">
+        @if (porPublicar(); as borrador) {
+          <span class="adv"
+            ><b
+              >¿Publicar #{{ borrador.id }} «{{ borrador.titulo }}» hacia {{ borrador.destino }}?</b
+            >
+            Queda listo para revisión en {{ lista()?.proveedor }}; no se completa ni se
+            fusiona.</span
+          >
+          <span class="espacio"></span>
+          <button class="btn" type="button" [disabled]="mutando()" (click)="porPublicar.set(null)">
+            Cancelar
+          </button>
+          <button class="btn primary" type="button" [disabled]="mutando()" (click)="publicar()">
+            {{ mutando() ? 'Publicando…' : 'Sí, publicar' }}
+          </button>
+        } @else {
+          <span class="espacio"></span>
+          <button class="btn" type="button" [disabled]="mutando()" (click)="nuevo()">
+            Nuevo PR
+          </button>
+          @if (pr(); as actual) {
+            <button class="btn" type="button" (click)="abrirEnProveedor('pr_abrir', actual.id)">
+              Abrir en {{ lista()?.proveedor }}
+            </button>
+            @if (actual.estado === 'Borrador') {
+              <button
+                class="btn primary"
+                type="button"
+                [disabled]="mutando()"
+                (click)="porPublicar.set(actual)"
+              >
+                Publicar
+              </button>
+            }
+          }
+        }
+      </footer>
+    } @else {
+      <div class="cuerpo columnas">
+        <section class="panel detalle" aria-label="Ramas y revisión local">
+          <div class="campo">
+            <label for="pr-origen">Origen</label>
+            <select
+              class="inp mono"
+              id="pr-origen"
+              #fuente
+              [value]="origen()"
+              [disabled]="mutando() || !ramas()"
+              (change)="cambiarOrigen(fuente.value)"
+            >
+              @for (rama of ramas()?.origenes; track rama) {
+                <option [value]="rama">{{ rama }}</option>
+              } @empty {
+                <option value="">Sin ramas locales</option>
+              }
+            </select>
+          </div>
+          <div class="campo">
+            <label for="pr-destino">Destino</label>
+            <select
+              class="inp mono"
+              id="pr-destino"
+              #objetivo
+              [value]="destino()"
+              [disabled]="mutando() || !destinos().length"
+              (change)="cambiarDestino(objetivo.value)"
+            >
+              @for (rama of destinos(); track rama) {
+                <option [value]="rama">{{ rama }}</option>
+              } @empty {
+                <option value="">Sin destino posible</option>
+              }
+            </select>
+          </div>
+          <h4>Revisión local</h4>
+          @if (revisando()) {
+            <p class="muted" role="status">Revisando ramas…</p>
+          } @else if (revision(); as datos) {
+            <ul class="marcas" aria-label="Revisión local">
+              @for (v of verificaciones(); track v.texto) {
+                <li [title]="v.detalle ?? ''">
+                  <ng-container
+                    [ngTemplateOutlet]="marca"
+                    [ngTemplateOutletContext]="{ $implicit: v.estado }"
+                  />{{ v.texto }}
+                </li>
+              }
+            </ul>
+            <h4>Commits que entran ({{ datos.cantidad }})</h4>
+            <ul class="commits">
+              @for (commit of datos.commits; track commit.id) {
+                <li>
+                  <code>{{ commit.id }}</code> {{ commit.titulo }}
+                </li>
+              } @empty {
+                <li class="muted">Sin commits nuevos.</li>
+              }
+            </ul>
+          } @else if (!error()) {
+            <p class="muted">Elige un origen con un destino válido.</p>
+          }
+        </section>
+
+        <section class="panel detalle campos" aria-label="Datos del nuevo pull request">
+          <div class="campo">
+            <div class="acciones">
+              <label for="pr-titulo">Título</label><span class="espacio"></span>
+              <button
+                type="button"
+                class="tbtn"
+                (click)="copiar(titulo())"
+                aria-label="Copiar título"
+              >
+                Copiar
+              </button>
+            </div>
+            <input
+              id="pr-titulo"
+              class="inp"
+              #tituloPr
+              data-foco
+              maxlength="255"
+              autocomplete="off"
+              [value]="titulo()"
+              [disabled]="mutando()"
+              (input)="titulo.set(tituloPr.value)"
+            />
+          </div>
+          <div class="campo">
+            <label for="pr-item">Work items a asociar</label>
+            <div class="acciones">
+              <input
+                id="pr-item"
+                class="inp mono espacio"
+                #itemPr
+                inputmode="numeric"
+                autocomplete="off"
+                [disabled]="mutando()"
+                (keydown.enter)="agregarItem(itemPr)"
+              />
+              <button
+                type="button"
+                class="btn"
+                [disabled]="mutando()"
+                (click)="agregarItem(itemPr)"
+              >
+                Agregar
+              </button>
+            </div>
+            @if (itemError()) {
+              <span role="alert" class="error">{{ itemError() }}</span>
+            }
+            <div class="acciones">
+              @for (id of items(); track id) {
+                <button
+                  class="tbtn boxed mono"
+                  type="button"
+                  [attr.aria-label]="'Quitar #' + id"
+                  [disabled]="mutando()"
+                  (click)="quitarItem(id)"
+                >
+                  #{{ id }} ×
+                </button>
+              }
+            </div>
+          </div>
+          <div class="campo campo-descripcion">
+            <div class="acciones">
+              <label for="pr-descripcion">Descripción</label><span class="espacio"></span>
+              <button
+                type="button"
+                class="tbtn"
+                (click)="copiar(descripcion())"
+                aria-label="Copiar descripción"
+              >
+                Copiar
+              </button>
+            </div>
+            <textarea
+              id="pr-descripcion"
+              class="inp mono"
+              #descripcionPr
+              rows="12"
+              maxlength="32768"
+              spellcheck="false"
+              [value]="descripcion()"
+              [disabled]="mutando()"
+              (input)="descripcion.set(descripcionPr.value)"
+            ></textarea>
+          </div>
+          <p class="muted">Marca solo las validaciones que ejecutaste.</p>
+          @if (lista()?.proveedor === 'GitHub') {
+            <p class="muted">Los números agregan referencias a issues en GitHub.</p>
+          }
+        </section>
+      </div>
+      <footer class="pie">
+        <button class="btn" type="button" [disabled]="mutando()" (click)="cargarLista()">
+          Ver PRs del repo
+        </button>
+        <span class="espacio"></span>
+        <button
+          class="btn"
+          type="button"
+          [disabled]="mutando() || !destino()"
+          (click)="abrirEnProveedor('pr_abrir_formulario')"
+        >
+          Solo abrir formulario
+        </button>
+        <button class="btn" type="button" [disabled]="mutando()" (click)="cerrar()">
+          Cancelar
+        </button>
+        <button
+          class="btn primary"
+          type="button"
+          [disabled]="!puedeCrear()"
+          (click)="crear(itemPr)"
+        >
+          {{
+            mutando()
+              ? 'Creando…'
+              : proveedorCorto()
+                ? 'Crear borrador en ' + proveedorCorto()
+                : 'Crear borrador'
+          }}
+        </button>
+      </footer>
+    }
+  }
+</dialog>
+
+<ng-template #marca let-estado>
+  <span class="mark" aria-hidden="true" [attr.data-estado]="estado">
+    @if (estado === 'ok') {
+      <ar-icono nombre="ck" [tamano]="9" />
+    } @else if (estado === 'bad') {
+      <ar-icono nombre="x" [tamano]="9" />
+    }
+  </span>
+</ng-template>

@@ -1,0 +1,28 @@
+[package]
+name = "argos-repos"
+version = "2.0.0"
+edition = "2024"
+publish = false
+
+[[bin]]
+name = "argos-repos"
+path = "src/main.rs"
+
+[dependencies]
+argos-sidecar = { git = "https://github.com/ronal-xavi/argos-sdk", tag = "v2.1.0" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+base64 = "0.22"
+regex = "1"
+reqwest = { version = "0.13", features = ["json"] }
+rusqlite = { version = "0.43", features = ["bundled"] }
+trash = "5"
+tokio = { version = "1", features = ["rt-multi-thread", "macros"] }
+
+[dev-dependencies]
+tempfile = "3"
+
+[profile.release]
+strip = true
+lto = "thin"

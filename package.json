@@ -1,0 +1,17 @@
+{
+  "name": "argos-repos",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "preparar": "npm ci --prefix ui",
+    "build:ui": "npm run build --prefix ui",
+    "build:backend": "cargo build --release --manifest-path backend/Cargo.toml",
+    "build": "npm run build:ui && npm run build:backend",
+    "validar": "argos validar .",
+    "empaquetar": "argos empaquetar .",
+    "entorno": "argos entorno ."
+  },
+  "devDependencies": {
+    "@argos/sdk": "https://github.com/ronal-xavi/argos-sdk/releases/download/v2.1.0/argos-sdk-2.1.0.tgz"
+  }
+}

@@ -1,0 +1,318 @@
+// Se mueve desde la cabecera y se agranda desde la esquina (`arDialogoAjustable`
+// con `[movible]`). Con un alto propio, el árbol y el log usan todo el espacio.
+dialog {
+  width: min(66rem, calc(100vw - 2rem));
+  height: min(44rem, calc(100dvh - 2rem));
+  container: pipelines / inline-size;
+}
+
+// La cabecera va en una línea: el título se recorta y, con poco ancho, los
+// botones quedan solo con ícono.
+.cabecera {
+  flex-wrap: nowrap;
+
+  .encabezado {
+    flex: 0 1 auto;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  h2 {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .btn {
+    flex: none;
+  }
+
+  .texto {
+    white-space: nowrap;
+  }
+}
+
+// Datos separados por «·», con su espacio aunque cambie el texto.
+.meta {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 6px;
+  min-width: 0;
+}
+
+.marca {
+  color: var(--info);
+  background: color-mix(in srgb, var(--info) 14%, transparent);
+}
+
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--line);
+
+  .campo {
+    margin: 0;
+  }
+}
+
+.ejecuciones {
+  padding: 0 16px 12px;
+}
+
+.resumen,
+.tarjeta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 8px;
+}
+
+.tarjeta {
+  margin-top: 6px;
+  padding-inline: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  min-height: calc(var(--row-h) * 2);
+  overflow-wrap: anywhere;
+
+  .metadatos:first-child {
+    flex: 1;
+    min-width: 10rem;
+  }
+
+  .estado,
+  .rama {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  // Con el ícono de la rama, la línea se alinea al centro y no a la base del texto.
+  .meta {
+    align-items: center;
+  }
+}
+
+.metadatos {
+  display: grid;
+  gap: 2px;
+}
+
+.estado[data-estado='correcta'] {
+  color: var(--ok);
+}
+
+.estado[data-estado='fallida'] {
+  color: var(--bad);
+}
+
+.estado[data-estado='enCurso'],
+.estado[data-estado='pendiente'],
+.estado[data-estado='parcial'] {
+  color: var(--warn);
+}
+
+// --- Árbol de etapas, trabajos y tareas ---
+
+.columnas {
+  grid-template-columns: minmax(15rem, 2fr) minmax(0, 3fr);
+  min-height: 0;
+  overflow: hidden;
+}
+
+.arbol {
+  overflow: auto;
+  padding-bottom: 8px;
+  background: var(--panel);
+}
+
+.resumen-arbol {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--muted);
+  font-size: var(--small);
+}
+
+.nodo {
+  display: grid;
+  grid-template-columns: 12px auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: var(--row-h);
+  padding: 3px 12px 3px calc(10px + min(var(--nivel), 6) * 16px);
+  border: 0;
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+  font-size: var(--normal);
+  text-align: start;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--raised);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
+
+  &[aria-pressed='true'] {
+    background: var(--sel);
+    box-shadow: inset 2px 0 0 var(--sel-line);
+  }
+
+  // La etapa es una franja que separa los grupos.
+  &.etapa {
+    min-height: calc(var(--row-h) + 8px);
+    margin-top: 6px;
+    border-block: 1px solid var(--line);
+    background: color-mix(in srgb, var(--fg) 4%, var(--panel));
+    font-weight: 600;
+
+    &:first-of-type {
+      margin-top: 0;
+      border-top: 0;
+    }
+
+    &:hover {
+      background: color-mix(in srgb, var(--fg) 7%, var(--panel));
+    }
+  }
+
+  &.trabajo {
+    font-weight: 600;
+  }
+
+  &.tarea .nombre {
+    color: var(--fg);
+  }
+}
+
+.chevron {
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+
+  ar-icono {
+    transition: rotate 0.12s ease;
+  }
+
+  &.cerrado ar-icono {
+    rotate: -90deg;
+  }
+}
+
+.nombre {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tiempo {
+  color: var(--muted);
+  font-family: var(--f-mono);
+  font-size: var(--small);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+// --- Log de la tarea elegida ---
+
+.detalle {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.cabecera-log {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+}
+
+.titulo-log {
+  flex: 1;
+  min-width: 0;
+
+  h3 {
+    margin: 0 0 2px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  > .muted {
+    font-size: var(--small);
+  }
+}
+
+.log-aviso {
+  flex: none;
+  margin: 0;
+}
+
+.log {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 8px 16px 8px 3.5em;
+  overflow: auto;
+  border-radius: var(--r-lg);
+  background: var(--term-bg2);
+  color: var(--term-fg);
+  font-family: var(--f-mono);
+  font-size: var(--small);
+
+  li::marker {
+    color: var(--term-dim);
+  }
+
+  code {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+}
+
+@container pipelines (max-width: 60rem) {
+  .cabecera .texto {
+    display: none;
+  }
+}
+
+// Angosto: el árbol arriba y el log abajo, cada uno con su scroll.
+@container pipelines (max-width: 46rem) {
+  .columnas {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 2fr) minmax(0, 3fr);
+  }
+
+  .panel + .panel {
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chevron ar-icono {
+    transition: none;
+  }
+}

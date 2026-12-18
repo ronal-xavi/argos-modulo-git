@@ -1,0 +1,17 @@
+{
+  "id": "argos.repos",
+  "publisher": "argos",
+  "version": "2.0.0",
+  "api": "^2.0.0",
+  "core": ">=0.3.0 <1.0.0",
+  "title": "Git",
+  "description": "Cambios, historial, ramas, stash, pull requests y pipelines de los repos del workspace.",
+  "icon": "recursos/icono.svg",
+  "ui": { "element": "argos-repos", "entry": "ui/main.js" },
+  "backend": { "kind": "sidecar", "entry": "backend/argos-repos" },
+  "contributes": {
+    "sidebar": [{ "id": "repos", "label": "Git" }]
+  },
+  "activation": ["onOpen"],
+  "permissions": ["workspace.read", "workspace.write", "process.spawn", "network", "secrets"]
+}

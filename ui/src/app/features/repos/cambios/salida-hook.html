@@ -1,0 +1,91 @@
+<dialog
+  #dialogo
+  arDialogoAjustable="salida-hook"
+  [movible]="true"
+  [minAncho]="420"
+  [minAlto]="240"
+  aria-labelledby="hook-titulo"
+  (close)="cerrar()"
+>
+  @if (resultado(); as r) {
+    <header class="cabecera" data-arrastre>
+      <span class="marca" [attr.data-estado]="r.enCurso ? 'run' : r.fallo ? 'bad' : 'ok'">
+        @if (r.enCurso) {
+          <span class="giro" aria-hidden="true"></span>
+        } @else {
+          <ar-icono [nombre]="r.fallo ? 'x' : 'ck'" [tamano]="16" />
+        }
+      </span>
+      <div class="encabezado">
+        <h2 id="hook-titulo">
+          {{
+            r.enCurso
+              ? 'Ejecutando los hooks del commit…'
+              : r.fallo
+                ? 'Git rechazó el commit en un hook'
+                : 'Commit creado'
+          }}
+        </h2>
+        <span class="muted">Salida de los hooks de Git · {{ repo() }}</span>
+      </div>
+      <span class="espacio"></span>
+      <button class="btn" type="button" aria-label="Cerrar" (click)="cerrar()">
+        <ar-icono nombre="x" [tamano]="14" />
+      </button>
+    </header>
+
+    <div class="cuerpo">
+      @if (r.modifico) {
+        <p class="nota" role="status">
+          El hook modificó archivos. Revisa los cambios y vuelve a incluirlos si corresponde.
+        </p>
+      }
+      @if (resumen().length) {
+        <p class="resumen">
+          @for (parte of resumen(); track parte.estado; let primera = $first) {
+            @if (!primera) {
+              <span aria-hidden="true">·</span>
+            }
+            <span [attr.data-estado]="parte.estado">{{ parte.texto }}</span>
+          }
+        </p>
+      }
+      @if (lineas().length) {
+        <div
+          #salida
+          class="salida"
+          role="log"
+          aria-label="Salida de los hooks"
+          (scroll)="alDesplazar(salida)"
+        >
+          @for (linea of lineas(); track $index) {
+            <div class="linea" [attr.data-estado]="linea.estado">
+              <span>{{ linea.texto }}</span>
+              @if (linea.estado === 'corriendo') {
+                <span class="relleno">{{ linea.relleno }}</span><span
+                  class="giro"
+                  role="img"
+                  aria-label="En curso"
+                ></span>
+              } @else if (linea.estado) {
+                <span class="relleno">{{ linea.relleno }}</span><b class="paso">{{
+                  linea.marca
+                }}</b>
+              }
+            </div>
+          }
+        </div>
+      } @else {
+        <p class="muted">Los hooks no escribieron nada.</p>
+      }
+    </div>
+
+    <footer class="pie">
+      @if (r.enCurso) {
+        <span class="muted">Cerrar esta ventana no detiene el commit.</span>
+      }
+      <span class="espacio"></span>
+      <button class="btn cerrar-texto" type="button" data-foco (click)="cerrar()">Cerrar</button>
+    </footer>
+  }
+</dialog>

@@ -1,0 +1,204 @@
+<button
+  class="btn disparador"
+  type="button"
+  aria-haspopup="dialog"
+  title="Clonar repositorios"
+  aria-label="Clonar repositorios"
+  [disabled]="!activo()"
+  (click)="abrir()"
+>
+  <ar-icono nombre="repo" [tamano]="14" />
+  <span>Clonar repositorios</span>
+</button>
+
+<dialog
+  #dialogo
+  arDialogoAjustable="clonar-repos"
+  [movible]="true"
+  aria-labelledby="clonar-titulo"
+  (cancel)="cerrar($event)"
+>
+  <header data-arrastre>
+    <h2 id="clonar-titulo">Clonar repositorios</h2>
+    <button
+      class="tbtn"
+      type="button"
+      aria-label="Cerrar"
+      title="Cerrar"
+      [disabled]="clonando() || eligiendo()"
+      (click)="cerrar()"
+    >
+      <ar-icono nombre="x" [tamano]="16" />
+    </button>
+  </header>
+
+  <div class="contenido">
+    <fieldset [disabled]="clonando() || eligiendo()">
+      <div class="modos" role="group" aria-label="Origen del repositorio">
+        <button
+          class="btn"
+          type="button"
+          [attr.aria-pressed]="modo() === 'azure'"
+          (click)="cambiarModo('azure')"
+        >
+          Azure DevOps
+        </button>
+        <button
+          class="btn"
+          type="button"
+          [attr.aria-pressed]="modo() === 'url'"
+          (click)="cambiarModo('url')"
+        >
+          Por URL
+        </button>
+      </div>
+
+      @if (modo() === 'azure') {
+        @if (catalogo(); as datos) {
+          <div class="origen">
+            <div>
+              <span class="etiqueta">Organización</span><strong>{{ datos.organizacion }}</strong>
+            </div>
+            <label>
+              Proyecto
+              <select
+                #selector
+                class="inp"
+                [value]="proyecto()"
+                (change)="cambiarProyecto(selector.value)"
+              >
+                @for (p of datos.proyectos; track p.id) {
+                  <option [value]="p.id" [selected]="p.id === proyecto()">{{ p.name }}</option>
+                }
+              </select>
+            </label>
+          </div>
+        }
+        @if (errorCatalogo()) {
+          <p class="error" role="alert">{{ errorCatalogo() }}</p>
+          <button class="btn" type="button" (click)="cargarProyectos()">Volver a consultar</button>
+        } @else if (cargando()) {
+          <p role="status">Consultando Azure DevOps…</p>
+        } @else if (catalogo()?.proyectos?.length) {
+          <input
+            #buscar
+            class="inp"
+            type="search"
+            aria-label="Buscar repositorios"
+            placeholder="Buscar repositorios…"
+            [value]="filtro()"
+            (input)="filtro.set(buscar.value)"
+          />
+          <div class="lista">
+            @if (visibles().length) {
+              <label class="fila encabezado">
+                <input
+                  #todos
+                  type="checkbox"
+                  [checked]="todosMarcados()"
+                  (change)="marcarVisibles(todos.checked)"
+                  aria-label="Seleccionar repositorios visibles"
+                />
+                Repositorio
+              </label>
+              @for (repo of visibles(); track repo.id) {
+                <label class="fila">
+                  <input
+                    #control
+                    type="checkbox"
+                    [checked]="seleccion().has(repo.id)"
+                    (change)="marcar([repo.id], control.checked)"
+                  />
+                  <span>{{ repo.name }}</span>
+                </label>
+              }
+            } @else {
+              <p>No se encontraron repositorios.</p>
+            }
+          </div>
+          <p class="tenue" aria-live="polite">{{ seleccion().size }} seleccionados</p>
+        } @else {
+          <p>No hay proyectos disponibles.</p>
+        }
+      } @else {
+        <label>
+          URL del repositorio
+          <input
+            #entrada
+            class="inp"
+            type="text"
+            [value]="url()"
+            (input)="url.set(entrada.value)"
+            placeholder="https://servidor/equipo/repositorio.git"
+          />
+        </label>
+      }
+
+      <div class="destino">
+        <label>
+          Carpeta de destino
+          <input
+            class="inp"
+            type="text"
+            readonly
+            [value]="destino()"
+            placeholder="Selecciona una carpeta"
+          />
+        </label>
+        <button class="btn" type="button" (click)="elegirDestino()">
+          <ar-icono nombre="mod_archivos" [tamano]="14" /> Elegir carpeta…
+        </button>
+      </div>
+      @if (modo() === 'url' && nombreUrl()) {
+        <p class="tenue">
+          Se creará <strong>{{ nombreUrl() }}</strong> dentro de la carpeta elegida.
+        </p>
+      }
+    </fieldset>
+
+    @if (error()) {
+      <p class="error" role="alert">{{ error() }}</p>
+    }
+    @if (resultados().length) {
+      <ul class="resultados" aria-live="polite">
+        @for (resultado of resultados(); track $index) {
+          <li [class.error]="resultado.error">
+            <strong>{{ resultado.nombre }}</strong> · {{ resultado.error || 'Clonado' }}
+          </li>
+        }
+      </ul>
+    }
+  </div>
+
+  <footer>
+    @if (clonando()) {
+      <span role="status">Clonando…</span>
+    }
+    <button
+      class="btn"
+      [class.cerrar-texto]="resultados().length > 0"
+      type="button"
+      [disabled]="clonando() || eligiendo()"
+      (click)="cerrar()"
+    >
+      {{ resultados().length ? 'Cerrar' : 'Cancelar' }}
+    </button>
+    <button
+      class="btn primary"
+      type="button"
+      [disabled]="
+        clonando() ||
+        eligiendo() ||
+        !destino() ||
+        (modo() === 'azure' ? !seleccion().size || cargando() : !nombreUrl())
+      "
+      (click)="clonar()"
+    >
+      @if (modo() === 'azure' && seleccion().size > 1) {
+        Clonar {{ seleccion().size }} repositorios
+      } @else {
+        Clonar repositorio
+      }
+    </button>
+  </footer>
+</dialog>

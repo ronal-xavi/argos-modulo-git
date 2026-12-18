@@ -1,0 +1,174 @@
+:host {
+  display: inline-flex;
+  flex: none;
+}
+
+.disparador,
+.destino .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+dialog {
+  container-type: inline-size;
+  width: min(680px, calc(100vw - 32px));
+  max-width: calc(100vw - 32px);
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  color: var(--fg);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--r-xl);
+}
+
+dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+dialog::backdrop {
+  background: color-mix(in srgb, var(--bg) 70%, transparent);
+}
+
+header,
+footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 16px;
+}
+
+header {
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line);
+}
+
+footer {
+  justify-content: flex-end;
+  border-top: 1px solid var(--line);
+}
+
+h2,
+p {
+  margin: 0;
+}
+
+h2 {
+  font-size: 1.3em;
+}
+
+.contenido {
+  min-height: 0;
+  overflow: auto;
+  padding: 16px;
+}
+
+fieldset {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.modos {
+  display: flex;
+  gap: 6px;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 8px;
+
+  [aria-pressed='true'] {
+    color: var(--accent);
+    background: var(--accent-soft);
+  }
+}
+
+.origen,
+.destino {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: end;
+}
+
+.destino {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 145px);
+}
+
+label,
+.origen > div {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.etiqueta,
+.tenue {
+  color: var(--muted);
+}
+
+.inp {
+  width: 100%;
+  min-width: 0;
+}
+
+.lista {
+  max-height: 270px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+
+  p {
+    padding: 12px;
+  }
+}
+
+.fila {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--line);
+
+  span {
+    overflow-wrap: anywhere;
+  }
+}
+
+.encabezado {
+  background: var(--bg);
+}
+
+input[type='checkbox'] {
+  accent-color: var(--accent);
+}
+
+.error {
+  color: var(--bad);
+}
+
+.resultados {
+  padding-inline-start: 20px;
+}
+
+@container (max-width: 440px) {
+  .origen,
+  .destino {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .destino .btn {
+    justify-self: start;
+  }
+}
+
+@media (max-width: 950px) {
+  .disparador span {
+    display: none;
+  }
+}
