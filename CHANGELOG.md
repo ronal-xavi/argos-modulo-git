@@ -1,5 +1,19 @@
 # Cambios
 
+## 2.0.3
+
+- Cambios locales e Historial conservan su estado por pestaña al alternar repositorios abiertos.
+
+## 2.0.2
+
+- La clonación está disponible desde «Todos los repos».
+
+## 2.0.1
+
+- Pull Requests y Pipelines se navegan desde la barra lateral de Git.
+- Git abre la terminal integrada de Argos Core en la carpeta del repositorio.
+- Se retira la clonación desde el módulo Git.
+
 ## 2.0.0
 
 - Repos deja de estar integrado en Core y pasa a la API 2: elemento `<argos-repos>` y sidecar propio.

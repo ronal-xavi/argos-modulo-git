@@ -13,6 +13,8 @@ import {
   effect,
   untracked,
 } from '@angular/core';
+import { ARGOS } from '@argos/ui';
+import { ErrorArgos } from '../../core/ipc/tipos';
 import { Icono } from '../../shared/ui/icono/icono';
 import { Cambios } from './cambios/cambios';
 import { ClonarDialogo } from './clonar/clonar-dialogo';
@@ -26,17 +28,15 @@ import { ReposStore } from './repos.store';
 import { Sincronizar } from './sincronizar/sincronizar';
 import { SelectorRepos } from './selector/selector-repos';
 import { StashService } from './stash/stash.service';
-import { ConsolaGit } from './consola-git';
 import { Stash } from './stash/stash';
 
-type PanelGit = 'pr' | 'pipelines' | 'stash' | 'terminal';
+type PanelGit = 'pr' | 'pipelines' | 'stash';
 
 /** Las vistas locales conservan su estado al consultar las herramientas del repositorio. */
 @Component({
   selector: 'ar-repos',
   imports: [
     Icono,
-    ConsolaGit,
     SelectorRepos,
     ClonarDialogo,
     Cambios,
@@ -55,21 +55,22 @@ type PanelGit = 'pr' | 'pipelines' | 'stash' | 'terminal';
     @let listado = catalogo() || !store.actual();
     <header class="cabecera" [class.listado]="listado">
       <ar-selector-repos [pagina]="listado" (seleccionado)="catalogo.set(false)" />
+      @if (listado) {
+        <ar-clonar-dialogo />
+      }
       <ar-ramas [hidden]="listado" />
       <div class="acciones-repo">
-        <ar-clonar-dialogo />
         <ar-sincronizar [hidden]="listado" />
         <span class="sp"></span>
         @if (!listado) {
           <button
             type="button"
             class="btn consola"
-            title="Terminal Git"
-            aria-label="Terminal Git"
-            [attr.aria-pressed]="panel() === 'terminal'"
-            (click)="mostrar('terminal')"
+            title="Abrir terminal de Argos Core en el repositorio"
+            aria-label="Abrir terminal de Argos Core en el repositorio"
+            (click)="abrirTerminal()"
           >
-            <ar-icono nombre="term" /><span>Terminal</span>
+            <ar-icono nombre="term" />
           </button>
         }
       </div>
@@ -222,15 +223,20 @@ type PanelGit = 'pr' | 'pipelines' | 'stash' | 'terminal';
             (salir)="salir('pipelines')"
           />
           <ar-stash [hidden]="panel() !== 'stash'" />
-          @if (store.actual()) {
-            @if (panel() === 'terminal') {
-              <ar-consola-git />
+          @for (repo of store.pestanas(); track repo.id) {
+            @let activa = !listado && store.actualId() === repo.id;
+            @if (vistasAbiertas().get(repo.id)?.has('cambios')) {
+              <ar-cambios
+                [repo]="repo.id"
+                [visible]="activa && !panel() && vista() === 'cambios'"
+                [hidden]="!activa || !!panel() || vista() !== 'cambios'"
+              />
             }
-            @if (vistasAbiertas().has('cambios')) {
-              <ar-cambios [hidden]="!!panel() || vista() !== 'cambios'" />
-            }
-            @if (vistasAbiertas().has('historial')) {
-              <ar-historial [hidden]="!!panel() || vista() !== 'historial'" />
+            @if (vistasAbiertas().get(repo.id)?.has('historial')) {
+              <ar-historial
+                [repoId]="repo.id"
+                [hidden]="!activa || !!panel() || vista() !== 'historial'"
+              />
             }
           }
         </section>
@@ -425,9 +431,6 @@ type PanelGit = 'pr' | 'pipelines' | 'stash' | 'terminal';
     .listado ar-stash {
       display: contents;
     }
-    .cabecera:not(.listado) ar-clonar-dialogo {
-      order: 1;
-    }
     .cabecera:not(.listado) {
       display: grid;
       grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 1fr);
@@ -581,11 +584,6 @@ type PanelGit = 'pr' | 'pipelines' | 'stash' | 'terminal';
       min-height: 33px;
       background: var(--raised);
     }
-    @media (max-width: 1200px) {
-      .consola span {
-        display: none;
-      }
-    }
     .cuerpo {
       flex: 1;
       min-height: 0;
@@ -595,7 +593,19 @@ type PanelGit = 'pr' | 'pipelines' | 'stash' | 'terminal';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Repos {
+  private readonly argos = inject(ARGOS);
   protected readonly stash = inject(StashService);
+
+  protected async abrirTerminal(): Promise<void> {
+    const repo = this.store.actual();
+    if (!repo) return;
+    try {
+      await this.argos.terminal.abrir({ cwd: repo.ruta });
+    } catch (error) {
+      this.argos.avisos.error(ErrorArgos.desde(error).message);
+    }
+  }
+
   protected readonly pr = viewChild(PullRequests);
   protected readonly pipelines = viewChild(Pipelines);
   protected readonly panel = linkedSignal<string | null, PanelGit | null>({
@@ -619,15 +629,24 @@ export class Repos {
   private readonly botonesRepo = viewChildren<ElementRef<HTMLButtonElement>>('pestanaRepo');
   private ultimaRevision = 0;
   protected readonly vista = this.store.vista;
-  protected readonly vistasAbiertas = linkedSignal<
-    { repo: string | null; vista: 'cambios' | 'historial' },
-    ReadonlySet<'cambios' | 'historial'>
-  >({
-    source: () => ({ repo: this.store.actualId(), vista: this.vista() }),
-    computation: ({ repo, vista }, anterior) =>
-      anterior && anterior.source.repo === repo
-        ? new Set([...anterior.value, vista])
-        : new Set([vista]),
+  protected readonly vistasAbiertas = linkedSignal({
+    source: () => ({
+      abiertas: this.store.pestanas(),
+      repo: this.store.actualId(),
+      vista: this.vista(),
+    }),
+    computation: ({ abiertas, repo, vista }, anterior): ReadonlyMap<
+      string,
+      ReadonlySet<'cambios' | 'historial'>
+    > => {
+      const vistas = new Map<string, ReadonlySet<'cambios' | 'historial'>>();
+      for (const abierta of abiertas) {
+        const previas = anterior?.value.get(abierta.id);
+        if (abierta.id === repo) vistas.set(repo, new Set([...(previas ?? []), vista]));
+        else if (previas) vistas.set(abierta.id, previas);
+      }
+      return vistas;
+    },
   });
   /** Resumen de Cambios del repo actual: contador de la pestaña y aviso de rama protegida. */
   protected readonly resumen = computed(() => {

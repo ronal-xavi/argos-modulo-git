@@ -26,7 +26,7 @@
       }
       <span class="marca"><ar-icono nombre="pipe" [tamano]="18" /></span>
       <div class="encabezado">
-        <h2 id="pipeline-titulo">
+        <h2 id="pipeline-titulo" tabindex="-1" data-foco>
           {{
             seleccion()
               ? detalle()?.ejecucion?.nombre || seleccion()?.nombre || 'Ejecución'
@@ -63,9 +63,6 @@
           <span class="texto">Abrir en {{ lista()?.proveedor || 'el proveedor' }}</span>
         </button>
       }
-      <button class="btn" type="button" aria-label="Cerrar" data-foco (click)="cerrar()">
-        <ar-icono nombre="x" [tamano]="14" />
-      </button>
     </header>
     @if (error()) {
       <p class="aviso error" role="alert">{{ error() }}</p>

@@ -8,6 +8,7 @@ import {
   computed,
   effect,
   inject,
+  input,
   signal,
   untracked,
   viewChild,
@@ -26,7 +27,6 @@ import { Redimensionar } from '../../../shared/ui/redimensionar/redimensionar';
 import { cargarResaltado, resaltadoListo } from '../../archivos/editor/cargar-editor';
 import { ANCHO_REPOS, AnchoRepos } from '../ancho-repos';
 import { ReposEventos } from '../repos-eventos';
-import { ReposStore } from '../repos.store';
 import { LineaDiff, analizarDiff } from './diff';
 import { fechaCorta, fechaLarga } from './formato';
 import { ConectorGrafo, FilaGrafo, Grafo, calcularGrafo } from './grafo';
@@ -99,7 +99,6 @@ const NOMBRE_ESTADO: Record<EstadoArchivo, string> = {
 })
 export class Historial {
   private readonly ipc = inject(IpcService);
-  private readonly store = inject(ReposStore);
   private readonly eventos = inject(ReposEventos);
 
   protected readonly anchoLista = ANCHO_REPOS;
@@ -125,7 +124,7 @@ export class Historial {
   protected readonly cargandoDiff = signal(false);
   protected readonly errorDiff = signal<string | null>(null);
 
-  protected readonly repoId = computed(() => this.store.actual()?.id ?? null);
+  readonly repoId = input.required<string>();
 
   private readonly grafo = computed<Grafo | null>(() =>
     this.vista() === 'grafo' ? calcularGrafo(this.commits()) : null,
@@ -248,7 +247,7 @@ export class Historial {
 
     // Vuelve a pedir el historial al cambiar de repo o de alcance, y cuando
     // cambian los commits o las ramas (commit, pull, cambio de rama...).
-    const cambio = this.eventos.de('commits', 'ramas');
+    const cambio = this.eventos.deRepo(this.repoId, 'commits', 'ramas');
     effect(() => {
       const repo = this.repoId();
       const todas = this.alcanceTodas();

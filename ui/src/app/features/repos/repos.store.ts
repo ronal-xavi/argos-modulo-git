@@ -49,7 +49,16 @@ export class ReposStore {
   /** Vista del módulo: Cambios o Historial. */
   readonly vista = signal<VistaRepo>('cambios');
   /** Lo publica Cambios cada vez que lee el estado del repo. */
-  readonly resumen = signal<ResumenCambios | null>(null);
+  private readonly resumenes = signal(new Map<string, ResumenCambios>());
+  readonly resumen = computed(() => this.resumenDe(this.actualId() ?? ''));
+
+  resumenDe(repo: string): ResumenCambios | null {
+    return this.resumenes().get(repo) ?? null;
+  }
+
+  guardarResumen(resumen: ResumenCambios): void {
+    this.resumenes.update((actual) => new Map(actual).set(resumen.repo, resumen));
+  }
 
   /** Descarta respuestas de una carga anterior si el workspace cambió mientras tanto. */
   private version = 0;
@@ -86,6 +95,11 @@ export class ReposStore {
       this.guardarVista(sesion);
     }
     sesion.abiertas.delete(id);
+    this.resumenes.update((actual) => {
+      const restantes = new Map(actual);
+      restantes.delete(id);
+      return restantes;
+    });
     this.mostrar(sesion);
   }
 

@@ -1,13 +1,13 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  DestroyRef,
   DOCUMENT,
   Injector,
   afterNextRender,
   computed,
   effect,
   inject,
+  input,
   linkedSignal,
   signal,
   untracked,
@@ -151,14 +151,14 @@ export class Cambios {
   private readonly avisos = inject(AvisosService);
   private readonly ipc = inject(IpcService);
   private readonly eventos = inject(ReposEventos);
-  private readonly destruccion = inject(DestroyRef);
   private readonly registro = inject(RegistroComandos);
   private readonly store = inject(ReposStore);
   private readonly stash = inject(StashService);
   private readonly sincronizar = inject(SincronizarService);
   private readonly injector = inject(Injector);
   protected readonly ancho = ANCHO_REPOS;
-  protected readonly repo = computed(() => this.store.actual()?.id);
+  readonly repo = input.required<string>();
+  readonly visible = input(false);
   protected readonly menu = signal<MenuAbierto | null>(null);
   protected readonly porSubir = computed(() => this.estado()?.ahead ?? 0);
 
@@ -180,8 +180,8 @@ export class Cambios {
   /** Último pedido de diff (archivo, su estado y avisos): no se repite si no cambió. */
   private ultimoDiff: string | null = null;
   /** El diff frente a `HEAD` solo cambia con el disco o con un commit. */
-  private readonly avisosDiff = this.eventos.de('arbol', 'commits');
-  private ultimoAviso = this.avisosDiff().version;
+  private readonly avisosDiff = this.eventos.deRepo(this.repo, 'arbol', 'commits');
+  private ultimoAviso = 0;
   /** Firma de lo preparado de cada archivo (`repo\0ruta`) en el último estado. */
   private firmas = new Map<string, string>();
   /** Diffs y colores por archivo (RP-03): elegir uno guardado no llama a Rust. */
@@ -211,7 +211,7 @@ export class Cambios {
   });
   /** La salida de los hooks se ve en un diálogo; se abre sola tras el commit. */
   protected readonly verHook = linkedSignal({ source: this.repo, computation: () => false });
-  protected readonly nombreRepo = computed(() => this.store.actual()?.nombre ?? '');
+  protected readonly nombreRepo = computed(() => this.store.repos().find((repo) => repo.id === this.repo())?.nombre ?? '');
 
   protected readonly filas = computed(() => agrupar(this.estado()?.archivos ?? []));
   protected readonly marcaVisible = marcaVisible;
@@ -329,12 +329,9 @@ export class Cambios {
     return resultado && resultado.repo === this.repo() ? resultado.reglas : null;
   });
   protected readonly errorValidacion = signal('');
-  private readonly versionRepo = computed(() => {
-    const cambio = this.eventos.cambio();
-    return cambio.repo === this.repo() ? cambio.version : 0;
-  });
+  private readonly versionRepo = this.eventos.deRepo(this.repo);
   /** Las reglas del commit dependen de la rama, no del índice: marcar no las vuelve a pedir. */
-  private readonly avisosReglas = this.eventos.de('ramas', 'arbol', 'commits');
+  private readonly avisosReglas = this.eventos.deRepo(this.repo, 'ramas', 'arbol', 'commits');
   private readonly versionReglas = computed(() => {
     const cambio = this.avisosReglas();
     return cambio.repo === this.repo() ? cambio.version : 0;
@@ -416,11 +413,11 @@ export class Cambios {
       const archivos = this.filas().length;
       if (!repo || !estado) return;
       untracked(() => {
-        const previo = this.store.resumen();
+        const previo = this.store.resumenDe(repo);
         const protegida = reglas
           ? reglas.rama_protegida
           : previo?.repo === repo && previo.rama === estado.rama && previo.protegida;
-        this.store.resumen.set({
+        this.store.guardarResumen({
           repo,
           archivos,
           rama: estado.rama,
@@ -430,14 +427,15 @@ export class Cambios {
       });
     });
 
-    this.destruccion.onDestroy(
-      registrarComandosCambios(this.registro, {
-        actualizar: () => this.eventos.avisar(this.repo() ?? ''),
-        hayRepo: () => this.store.vista() === 'cambios' && !!this.repo() && !this.ocupado(),
+    effect((limpiar) => {
+      if (!this.visible()) return;
+      limpiar(registrarComandosCambios(this.registro, {
+        actualizar: () => this.eventos.avisar(this.repo()),
+        hayRepo: () => this.visible() && !this.ocupado(),
         commit: () => void this.commit(),
-        puedeCommit: () => this.store.vista() === 'cambios' && this.puedeCommit(),
-      }),
-    );
+        puedeCommit: () => this.visible() && this.puedeCommit(),
+      }));
+    });
 
     effect((limpiar) => {
       const repo = this.repo();

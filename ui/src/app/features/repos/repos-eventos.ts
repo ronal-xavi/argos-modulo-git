@@ -53,6 +53,23 @@ export class ReposEventos {
     });
   }
 
+  /** Conserva el último aviso aplicable a la pestaña, incluso si cambia otro repo. */
+  deRepo(repo: Signal<string>, ...tipos: QueCambio[]): Signal<CambioRepo> {
+    return linkedSignal({
+      source: this._aviso,
+      computation: (aviso, previo): CambioRepo => {
+        if (
+          aviso.repo === repo() &&
+          (!tipos.length || aviso.que === null || aviso.que.some((q) => tipos.includes(q)))
+        ) {
+          return { repo: aviso.repo, version: aviso.version };
+        }
+        return previo?.value ?? { repo: '', version: 0 };
+      },
+      equal: (a, b) => a.repo === b.repo && a.version === b.version,
+    }).asReadonly();
+  }
+
   /**
    * Señal que solo cambia con los avisos que tocan alguno de `tipos` (o que
    * no dicen qué tocaron). Su `version` es la del último aviso que le interesó.

@@ -15,7 +15,7 @@
     <header class="cabecera" data-arrastre>
       <span class="marca"><ar-icono nombre="pr" [tamano]="18" /></span>
       <div class="encabezado">
-        <h2 id="pr-titulo-dialogo">
+        <h2 id="pr-titulo-dialogo" tabindex="-1" [attr.data-foco]="pantalla === 'lista' ? '' : null">
           {{ pantalla === 'formulario' ? 'Pull Request' : 'Pull requests del repo' }}
         </h2>
         <span class="muted">{{ repo()?.nombre }}</span>
@@ -35,16 +35,6 @@
         <span aria-hidden="true">→</span>
         <span class="chip">{{ destino() }}</span>
       }
-      <button
-        class="btn"
-        type="button"
-        aria-label="Cerrar"
-        [attr.data-foco]="pantalla === 'lista' ? '' : null"
-        [disabled]="mutando()"
-        (click)="cerrar()"
-      >
-        <ar-icono nombre="x" [tamano]="14" />
-      </button>
     </header>
 
     @if (error()) {

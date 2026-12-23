@@ -1,7 +1,7 @@
 {
   "id": "argos.repos",
   "publisher": "argos",
-  "version": "2.0.0",
+  "version": "2.0.3",
   "api": "^2.0.0",
   "core": ">=0.3.0 <1.0.0",
   "title": "Git",
@@ -13,5 +13,5 @@
     "sidebar": [{ "id": "repos", "label": "Git" }]
   },
   "activation": ["onOpen"],
-  "permissions": ["workspace.read", "workspace.write", "process.spawn", "network", "secrets"]
+  "permissions": ["workspace.read", "workspace.write", "process.spawn", "network", "secrets", "terminal"]
 }
