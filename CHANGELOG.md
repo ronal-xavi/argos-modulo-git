@@ -1,5 +1,14 @@
 # Cambios
 
+## 2.0.5
+
+- Configuración de Git desde el engranaje de las pestañas, la paleta y los errores de Pipelines y Pull Requests.
+- Detección del proveedor por repositorio, prueba de acceso, gestión del PAT mediante el SDK y reglas por workspace.
+
+## 2.0.4
+
+- Casillas de 14 px y filas compactas en Cambios locales.
+
 ## 2.0.3
 
 - Cambios locales e Historial conservan su estado por pestaña al alternar repositorios abiertos.

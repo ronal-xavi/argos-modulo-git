@@ -140,8 +140,8 @@ pub mod rpc {
     }
 
     pub fn pr_listar(ctx: &Contexto, p: PPrListar) -> Result<Value, Error> {
-        let s = Servicios::de(ctx, false, true, false)?;
-        responder(s.bloquear(super::pr_listar(p.repo, State(&*s.repos), State(&s.workspaces), State(s.configs), State(&s.tokens))))
+        let (s, config) = crate::ajustes::remoto(ctx, &p.repo, true)?;
+        responder(s.bloquear(super::pr_listar(p.repo, State(&*s.repos), State(&s.workspaces), State(&config), State(&s.tokens))))
     }
 
     #[derive(Deserialize)]
@@ -176,8 +176,8 @@ pub mod rpc {
     }
 
     pub fn pr_crear(ctx: &Contexto, p: PPrCrear) -> Result<Value, Error> {
-        let s = Servicios::de(ctx, false, true, false)?;
-        responder(s.bloquear(super::pr_crear(p.repo, p.nuevo, State(&*s.repos), State(&s.workspaces), State(s.configs), State(&s.tokens))))
+        let (s, config) = crate::ajustes::remoto(ctx, &p.repo, true)?;
+        responder(s.bloquear(super::pr_crear(p.repo, p.nuevo, State(&*s.repos), State(&s.workspaces), State(&config), State(&s.tokens))))
     }
 
     #[derive(Deserialize)]
@@ -189,8 +189,8 @@ pub mod rpc {
     }
 
     pub fn pr_vincular(ctx: &Contexto, p: PPrVincular) -> Result<Value, Error> {
-        let s = Servicios::de(ctx, false, true, false)?;
-        responder(s.bloquear(super::pr_vincular(p.repo, p.id, p.work_items, State(&*s.repos), State(&s.workspaces), State(s.configs), State(&s.tokens))))
+        let (s, config) = crate::ajustes::remoto(ctx, &p.repo, true)?;
+        responder(s.bloquear(super::pr_vincular(p.repo, p.id, p.work_items, State(&*s.repos), State(&s.workspaces), State(&config), State(&s.tokens))))
     }
 
     #[derive(Deserialize)]
@@ -201,8 +201,8 @@ pub mod rpc {
     }
 
     pub fn pr_publicar(ctx: &Contexto, p: PPrPublicar) -> Result<Value, Error> {
-        let s = Servicios::de(ctx, false, true, false)?;
-        responder(s.bloquear(super::pr_publicar(p.repo, p.id, State(&*s.repos), State(&s.workspaces), State(s.configs), State(&s.tokens))))
+        let (s, config) = crate::ajustes::remoto(ctx, &p.repo, true)?;
+        responder(s.bloquear(super::pr_publicar(p.repo, p.id, State(&*s.repos), State(&s.workspaces), State(&config), State(&s.tokens))))
     }
 
     #[derive(Deserialize)]
@@ -213,8 +213,8 @@ pub mod rpc {
     }
 
     pub fn pr_abrir(ctx: &Contexto, p: PPrAbrir) -> Result<Value, Error> {
-        let s = Servicios::de(ctx, false, false, false)?;
-        responder(s.bloquear(super::pr_abrir(crate::tauri::AppHandle, p.repo, p.id, State(&*s.repos), State(&s.workspaces), State(s.configs))))
+        let (s, config) = crate::ajustes::remoto(ctx, &p.repo, false)?;
+        responder(s.bloquear(super::pr_abrir(crate::tauri::AppHandle, p.repo, p.id, State(&*s.repos), State(&s.workspaces), State(&config))))
     }
 
     #[derive(Deserialize)]
@@ -226,7 +226,7 @@ pub mod rpc {
     }
 
     pub fn pr_abrir_formulario(ctx: &Contexto, p: PPrAbrirFormulario) -> Result<Value, Error> {
-        let s = Servicios::de(ctx, false, false, false)?;
-        responder(s.bloquear(super::pr_abrir_formulario(crate::tauri::AppHandle, p.repo, p.origen, p.destino, State(&*s.repos), State(&s.workspaces), State(s.configs))))
+        let (s, config) = crate::ajustes::remoto(ctx, &p.repo, false)?;
+        responder(s.bloquear(super::pr_abrir_formulario(crate::tauri::AppHandle, p.repo, p.origen, p.destino, State(&*s.repos), State(&s.workspaces), State(&config))))
     }
 }

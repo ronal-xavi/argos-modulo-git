@@ -100,6 +100,7 @@ export class PullRequests {
   private readonly eventos = inject(ReposEventos);
   private readonly store = inject(ReposStore);
   readonly mostrar = output<void>();
+  readonly configurar = output<void>();
   readonly salir = output<void>();
   private readonly dialogo = viewChild.required<ElementRef<HTMLDialogElement>>('dialogo');
   private listaTurno = 0;
@@ -322,8 +323,8 @@ export class PullRequests {
     const workspace = this.repo()?.workspace;
     if (!workspace) return;
     try {
-      const config = await this.ipc.call<{ proveedor: string }>('config_workspace_leer', {
-        workspace,
+      const config = await this.ipc.call<{ proveedor: string }>('git_config_leer', {
+        repo: this.repo()?.id,
       });
       this.proveedorCorto.set(config.proveedor === 'github' ? 'GitHub' : 'Azure');
     } catch {

@@ -54,6 +54,8 @@ impl Proveedor {
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct ConfigWorkspace {
+    #[serde(default)]
+    pub automatico: bool,
     pub proveedor: Proveedor,
     /// Ramas protegidas: no se hace commit directo ni se eliminan. Vacío = ninguna.
     pub ramas_protegidas: String,
@@ -89,6 +91,7 @@ impl ConfigWorkspace {
     pub fn por_defecto(nombre_workspace: &str) -> Self {
         if nombre_workspace.to_lowercase().contains("banrural") {
             Self {
+                automatico: true,
                 proveedor: Proveedor::Azure,
                 ramas_protegidas: r"^(develop|main|master|release/)".into(),
                 convencion: r"^(feat|fix|chore|refactor|docs|test|build|ci|perf)(\([\w-]+\))?: \[RT-\d+\] \S".into(),
@@ -100,6 +103,7 @@ impl ConfigWorkspace {
             }
         } else {
             Self {
+                automatico: true,
                 proveedor: Proveedor::Github,
                 ramas_protegidas: String::new(),
                 convencion: r"^(feat|fix|chore|refactor|docs|test|build|ci|perf)(\([\w-]+\))?: \S"
@@ -183,7 +187,8 @@ fn error_base(_: rusqlite::Error) -> ArgosError {
 }
 
 /// Cada migración sube `user_version` en uno. Nunca se edita una ya publicada.
-const MIGRACIONES: [&str; 1] = ["CREATE TABLE config_workspace (
+const MIGRACIONES: [&str; 2] = [
+    "CREATE TABLE config_workspace (
         workspace TEXT PRIMARY KEY NOT NULL,
         proveedor TEXT NOT NULL,
         ramas_protegidas TEXT NOT NULL,
@@ -193,7 +198,9 @@ const MIGRACIONES: [&str; 1] = ["CREATE TABLE config_workspace (
         organizacion TEXT NOT NULL,
         proyecto TEXT NOT NULL,
         cuenta TEXT NOT NULL
-    ) WITHOUT ROWID;"];
+    ) WITHOUT ROWID;",
+    "ALTER TABLE config_workspace ADD COLUMN automatico INTEGER NOT NULL DEFAULT 0;",
+];
 
 fn migrar(conexion: &mut Connection) -> rusqlite::Result<()> {
     let version: i64 = conexion.query_row("PRAGMA user_version", [], |f| f.get(0))?;
@@ -213,7 +220,7 @@ fn migrar(conexion: &mut Connection) -> rusqlite::Result<()> {
 fn leer_todo(conexion: &Connection) -> rusqlite::Result<HashMap<String, ConfigWorkspace>> {
     let mut consulta = conexion.prepare(
         "SELECT workspace, proveedor, ramas_protegidas, convencion, convencion_ejemplo,
-                origen_tuneles, organizacion, proyecto, cuenta FROM config_workspace",
+                origen_tuneles, organizacion, proyecto, cuenta, automatico FROM config_workspace",
     )?;
     let filas = consulta.query_map([], |f| {
         let proveedor: String = f.get(1)?;
@@ -229,6 +236,7 @@ fn leer_todo(conexion: &Connection) -> rusqlite::Result<HashMap<String, ConfigWo
                 organizacion: f.get(6)?,
                 proyecto: f.get(7)?,
                 cuenta: f.get(8)?,
+                automatico: f.get(9)?,
             },
         ))
     })?;
@@ -287,6 +295,10 @@ impl AlmacenConfigWorkspace {
         })
     }
 
+    pub fn persistente(&self) -> bool {
+        self.base.is_some()
+    }
+
     /// La configuración guardada del workspace, o la de por defecto.
     pub fn obtener(&self, ws: &Workspace) -> ConfigWorkspace {
         self.valores
@@ -306,8 +318,8 @@ impl AlmacenConfigWorkspace {
                 .execute(
                     "INSERT INTO config_workspace
                         (workspace, proveedor, ramas_protegidas, convencion, convencion_ejemplo,
-                         origen_tuneles, organizacion, proyecto, cuenta)
-                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)
+                         origen_tuneles, organizacion, proyecto, cuenta, automatico)
+                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)
                      ON CONFLICT(workspace) DO UPDATE SET
                         proveedor = excluded.proveedor,
                         ramas_protegidas = excluded.ramas_protegidas,
@@ -316,7 +328,8 @@ impl AlmacenConfigWorkspace {
                         origen_tuneles = excluded.origen_tuneles,
                         organizacion = excluded.organizacion,
                         proyecto = excluded.proyecto,
-                        cuenta = excluded.cuenta",
+                        cuenta = excluded.cuenta,
+                        automatico = excluded.automatico",
                     params![
                         ws.id,
                         cfg.proveedor.como_texto(),
@@ -327,6 +340,7 @@ impl AlmacenConfigWorkspace {
                         cfg.organizacion,
                         cfg.proyecto,
                         cfg.cuenta,
+                        cfg.automatico,
                     ],
                 )
                 .map_err(error_base)?;
@@ -464,6 +478,25 @@ mod tests {
             .query_row("PRAGMA user_version", [], |f| f.get(0))
             .unwrap();
         assert_eq!(usize::try_from(version).ok(), Some(MIGRACIONES.len()));
+    }
+
+    #[test]
+    fn migrar_conserva_el_proveedor_manual_y_recuerda_automatico() {
+        let mut db = Connection::open_in_memory().unwrap();
+        db.execute_batch(MIGRACIONES[0]).unwrap();
+        db.execute_batch("PRAGMA user_version=1; INSERT INTO config_workspace VALUES ('w','azure','^main$','','','','org','p','')").unwrap();
+        migrar(&mut db).unwrap();
+        let mut c = leer_todo(&db).unwrap().remove("w").unwrap();
+        assert!(!c.automatico);
+        assert_eq!(c.proveedor, Proveedor::Azure);
+        assert_eq!(c.ramas_protegidas, "^main$");
+        c.automatico = true;
+        let a = AlmacenConfigWorkspace::con(db).unwrap();
+        let mut w = ws("personal");
+        w.id = "w".into();
+        a.guardar(&w, c).unwrap();
+        let db = a.base.unwrap().into_inner().unwrap();
+        assert!(leer_todo(&db).unwrap()["w"].automatico);
     }
 
     #[test]

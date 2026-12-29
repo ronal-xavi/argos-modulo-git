@@ -100,6 +100,7 @@ export class Pipelines {
   private readonly eventos = inject(ReposEventos);
   private readonly store = inject(ReposStore);
   readonly mostrar = output<void>();
+  readonly configurar = output<void>();
   readonly salir = output<void>();
   private readonly dialogo = viewChild.required<ElementRef<HTMLDialogElement>>('dialogo');
   private turno = 0;

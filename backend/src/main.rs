@@ -8,6 +8,7 @@
 // solo las usan las pruebas o Core.
 #![allow(dead_code)]
 
+mod ajustes;
 mod adapters;
 mod application;
 mod commands;
@@ -19,5 +20,5 @@ mod sidecar;
 mod tauri;
 
 fn main() -> std::io::Result<()> {
-    metodos::registrar(argos_sidecar::Modulo::new()).servir()
+    ajustes::registrar(metodos::registrar(argos_sidecar::Modulo::new())).servir()
 }

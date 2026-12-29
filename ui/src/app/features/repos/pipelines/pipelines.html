@@ -65,7 +65,7 @@
       }
     </header>
     @if (error()) {
-      <p class="aviso error" role="alert">{{ error() }}</p>
+      <p class="aviso error" role="alert">{{ error() }} <button type="button" class="tbtn" (click)="configurar.emit()">Configurar Git</button></p>
     }
 
     @if (!seleccion()) {

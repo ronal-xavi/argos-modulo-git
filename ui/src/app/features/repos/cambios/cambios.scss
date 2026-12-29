@@ -123,7 +123,9 @@
   overflow: auto;
 }
 
-.fila {
+// Anula los 10 px extra del marco anterior solo en Cambios locales.
+.cambios .archivos .fila {
+  min-height: var(--row-h);
   padding-inline: 0.6rem;
 }
 
@@ -218,8 +220,22 @@
 }
 
 input[type='checkbox'] {
+  appearance: none;
   margin: 0;
-  accent-color: var(--accent);
+  flex: none;
+
+  &:checked::before,
+  &:indeterminate::before {
+    content: '';
+    width: 11px;
+    height: 11px;
+    background: var(--accent-fg);
+    clip-path: polygon(13% 50%, 22% 40%, 42% 60%, 76% 22%, 87% 33%, 42% 82%);
+  }
+
+  &:indeterminate::before {
+    clip-path: inset(41% 18% round 1px);
+  }
 }
 
 input:not([type='checkbox']),
@@ -341,6 +357,7 @@ textarea {
 }
 
 .diff {
+  --alto-linea: max(1.5em, calc(var(--row-h) - 6px));
   flex: 1;
   min-height: 0;
   overflow: auto;
@@ -365,24 +382,22 @@ textarea {
 .linea {
   display: grid;
   align-items: center;
-  min-height: var(--row-h);
+  grid-template-columns: 18px 4ch 4ch 1ch minmax(max-content, 1fr);
+  column-gap: 4px;
+  min-height: var(--alto-linea);
   // RP-05: las filas fuera de la vista no se maquetan ni se pintan; así un diff
   // de miles de líneas no traba cada lote ni el cambio de archivo.
   content-visibility: auto;
-  contain-intrinsic-size: auto var(--row-h);
+  contain-intrinsic-size: auto var(--alto-linea);
 }
 
 .bloque {
-  grid-template-columns: var(--row-h) 4ch 4ch 1ch minmax(max-content, 1fr);
-  column-gap: 0.35rem;
   color: var(--muted);
   background: var(--panel);
   border-block: 1px solid var(--line);
 }
 
 .linea {
-  grid-template-columns: var(--row-h) 4ch 4ch 1ch minmax(max-content, 1fr);
-  column-gap: 0.35rem;
   color: var(--fg);
 
   .numero {
@@ -410,8 +425,10 @@ textarea {
   }
 }
 
-/* Casilla de inclusión por bloque o por línea, como el `gck` de la maqueta. */
+// Mismo control para el resumen, los archivos, los bloques y las líneas.
+input[type='checkbox'],
 .caja {
+  box-sizing: border-box;
   display: grid;
   place-items: center;
   justify-self: center;
@@ -424,6 +441,8 @@ textarea {
   color: var(--accent-fg);
   cursor: pointer;
 
+  &:checked,
+  &:indeterminate,
   &[aria-checked='true'],
   &[aria-checked='mixed'] {
     border-color: var(--accent);

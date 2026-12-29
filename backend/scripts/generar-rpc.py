@@ -26,6 +26,11 @@ for p in sorted(glob.glob('src/commands/*.rs')):
                 params.append((n,t)); llamada.append('p.'+n)
         struct='P'+''.join(x.capitalize() for x in nombre.split('_'))
         campos=''.join(f"        {n}: {t},\n" for n,t in params)
+        remoto = modulo in ('pipelines','pull_requests') and nombre not in ('pr_ramas','pr_revisar')
+        if remoto:
+            llamada = ['State(&config)' if x=='State(s.configs)' else x for x in llamada]
+        servicios = (f"let (s, config) = crate::ajustes::remoto(ctx, &p.repo, {str(tokens).lower()})?;" if remoto else
+            f"let s = Servicios::de(ctx, {str(nombre in ESCRITURA).lower()}, {str(tokens).lower()}, {str(nombre in LISTA).lower()})?;")
         call=f"super::{nombre}({', '.join(llamada)})"
         cuerpo=f"s.bloquear({call})" if asin else call
         gen.append(f'''
@@ -35,13 +40,15 @@ for p in sorted(glob.glob('src/commands/*.rs')):
 {campos}    }}
 
     pub fn {nombre}(ctx: &Contexto, p: {struct}) -> Result<Value, Error> {{
-        let s = Servicios::de(ctx, {'true' if nombre in ESCRITURA else 'false'}, {'true' if tokens else 'false'}, {'true' if nombre in LISTA else 'false'})?;
+        {servicios}
         responder({cuerpo})
     }}
 ''')
         registros.append((nombre,f"commands::{modulo}::rpc::{nombre}"))
     if gen:
         s=s.rstrip()+"\n\n// --- rpc generado ---\n// Lo genera scripts/generar-rpc.py: un método del sidecar por comando, con sus parámetros.\n#[allow(unused_variables, clippy::redundant_locals)]\npub mod rpc {\n    use super::*;\n    use crate::sidecar::{Servicios, responder};\n    use argos_sidecar::{Contexto, Error};\n    use serde::Deserialize;\n    use serde_json::Value;\n"+''.join(gen)+"}\n"
+        if modulo=='pipelines':
+            s=s.replace('use crate::sidecar::{Servicios, responder};','use crate::sidecar::responder;')
         open(p,'w').write(s)
 with open('src/metodos.rs','w') as f:
     f.write("// Lo genera scripts/generar-rpc.py. Registra cada comando como método del sidecar.\nuse crate::commands;\nuse argos_sidecar::Modulo;\n\npub fn registrar(m: Modulo) -> Modulo {\n    m")

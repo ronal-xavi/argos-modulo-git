@@ -61,7 +61,7 @@ impl AlmacenTokens for TokensEnMemoria {
 }
 
 /// El token del workspace activo, leído de Core para esta petición. Guardarlo o borrarlo se
-/// hace desde Configuración de Core.
+/// hace desde Configuración de Git mediante el SDK.
 pub struct TokensFijos {
     clave: String,
     valor: Option<String>,
@@ -90,6 +90,6 @@ impl AlmacenTokens for TokensFijos {
 fn solo_lectura() -> ArgosError {
     ArgosError::Dominio {
         codigo: "credencial",
-        mensaje: "Guarda los tokens en Configuración > Repos.".into(),
+        mensaje: "Guarda los tokens en Configuración de Git.".into(),
     }
 }

@@ -51,6 +51,7 @@ function argumentosParaTauri(args: Record<string, unknown>): Record<string, unkn
 
 /** Métodos del backend de Git (sidecar). El resto son comandos de Core. */
 const METODOS = new Set([
+  'git_config_leer',
   'git_estado',
   'git_diff',
   'git_validar_commit',

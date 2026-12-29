@@ -60,6 +60,21 @@ pub struct Remoto {
 }
 
 impl Remoto {
+    pub fn detectar(git: &Git) -> Resultado<(Tipo, Self)> {
+        let salida = git
+            .ejecutar(&["remote", "get-url", "origin"])
+            .map_err(|_| error("El repositorio no tiene un remoto origin válido."))?;
+        let origen = salida.stdout.trim();
+        for tipo in [Tipo::Azure, Tipo::Github] {
+            if let Ok(remoto) = Self::interpretar(origen, tipo) {
+                return Ok((tipo, remoto));
+            }
+        }
+        Err(error(
+            "No se reconoce origin. Git admite Azure DevOps y GitHub.",
+        ))
+    }
+
     pub fn de_git(git: &Git, tipo: Tipo) -> Resultado<Self> {
         let salida = git
             .ejecutar(&["remote", "get-url", "origin"])
@@ -222,8 +237,7 @@ impl Cliente {
             .filter(|token| !token.trim().is_empty())
             .ok_or_else(|| ArgosError::Dominio {
                 codigo: "sin_token",
-                mensaje: "Guarda la credencial del proveedor en la configuración del workspace."
-                    .into(),
+                mensaje: "Abre Configuración de Git y guarda el token del proveedor.".into(),
             })?;
         let api = match tipo {
             Tipo::Azure => "https://dev.azure.com",
@@ -600,8 +614,9 @@ pub(super) mod pruebas_http {
             (Tipo::Github, format!("Bearer {}", credencial_simulada())),
         ] {
             let (c, hilo) = servidor(tipo, vec![Respuesta::json(serde_json::json!({"ok": true}))]);
-            let datos = crate::tauri::async_runtime::block_on(c.get(&["org", "mi repo"], &[("q", "a+b")]))
-                .unwrap();
+            let datos =
+                crate::tauri::async_runtime::block_on(c.get(&["org", "mi repo"], &[("q", "a+b")]))
+                    .unwrap();
             assert_eq!(datos["ok"], true);
             let peticiones = hilo.join().unwrap();
             assert!(

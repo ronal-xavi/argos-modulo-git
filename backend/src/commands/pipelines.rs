@@ -75,7 +75,7 @@ pub async fn pipelines_abrir(
 #[allow(unused_variables, clippy::redundant_locals)]
 pub mod rpc {
     use super::*;
-    use crate::sidecar::{Servicios, responder};
+    use crate::sidecar::responder;
     use argos_sidecar::{Contexto, Error};
     use serde::Deserialize;
     use serde_json::Value;
@@ -88,8 +88,8 @@ pub mod rpc {
     }
 
     pub fn pipelines_listar(ctx: &Contexto, p: PPipelinesListar) -> Result<Value, Error> {
-        let s = Servicios::de(ctx, false, true, false)?;
-        responder(s.bloquear(super::pipelines_listar(p.repo, p.filtros, State(&*s.repos), State(&s.workspaces), State(s.configs), State(&s.tokens))))
+        let (s, config) = crate::ajustes::remoto(ctx, &p.repo, true)?;
+        responder(s.bloquear(super::pipelines_listar(p.repo, p.filtros, State(&*s.repos), State(&s.workspaces), State(&config), State(&s.tokens))))
     }
 
     #[derive(Deserialize)]
@@ -100,8 +100,8 @@ pub mod rpc {
     }
 
     pub fn pipelines_detalle(ctx: &Contexto, p: PPipelinesDetalle) -> Result<Value, Error> {
-        let s = Servicios::de(ctx, false, true, false)?;
-        responder(s.bloquear(super::pipelines_detalle(p.repo, p.ejecucion, State(&*s.repos), State(&s.workspaces), State(s.configs), State(&s.tokens))))
+        let (s, config) = crate::ajustes::remoto(ctx, &p.repo, true)?;
+        responder(s.bloquear(super::pipelines_detalle(p.repo, p.ejecucion, State(&*s.repos), State(&s.workspaces), State(&config), State(&s.tokens))))
     }
 
     #[derive(Deserialize)]
@@ -113,8 +113,8 @@ pub mod rpc {
     }
 
     pub fn pipelines_log(ctx: &Contexto, p: PPipelinesLog) -> Result<Value, Error> {
-        let s = Servicios::de(ctx, false, true, false)?;
-        responder(s.bloquear(super::pipelines_log(p.repo, p.ejecucion, p.nodo, State(&*s.repos), State(&s.workspaces), State(s.configs), State(&s.tokens))))
+        let (s, config) = crate::ajustes::remoto(ctx, &p.repo, true)?;
+        responder(s.bloquear(super::pipelines_log(p.repo, p.ejecucion, p.nodo, State(&*s.repos), State(&s.workspaces), State(&config), State(&s.tokens))))
     }
 
     #[derive(Deserialize)]
@@ -126,7 +126,7 @@ pub mod rpc {
     }
 
     pub fn pipelines_abrir(ctx: &Contexto, p: PPipelinesAbrir) -> Result<Value, Error> {
-        let s = Servicios::de(ctx, false, true, false)?;
-        responder(s.bloquear(super::pipelines_abrir(crate::tauri::AppHandle, p.repo, p.ejecucion, p.nodo, State(&*s.repos), State(&s.workspaces), State(s.configs), State(&s.tokens))))
+        let (s, config) = crate::ajustes::remoto(ctx, &p.repo, true)?;
+        responder(s.bloquear(super::pipelines_abrir(crate::tauri::AppHandle, p.repo, p.ejecucion, p.nodo, State(&*s.repos), State(&s.workspaces), State(&config), State(&s.tokens))))
     }
 }

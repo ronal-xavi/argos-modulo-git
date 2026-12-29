@@ -14,6 +14,7 @@ export type Proveedor = 'azure' | 'github';
 
 /** Configuración de Git de un workspace. Igual a `ConfigWorkspace` en Rust. */
 export interface ConfigWorkspace {
+  automatico: boolean;
   proveedor: Proveedor;
   /** Expresión regular; vacío = ninguna rama protegida. */
   ramasProtegidas: string;

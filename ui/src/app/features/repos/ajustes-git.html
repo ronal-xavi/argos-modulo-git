@@ -1,0 +1,105 @@
+<dialog #dialogo aria-labelledby="titulo-git" (cancel)="$event.preventDefault(); cerrar()">
+  <header>
+    <ar-icono nombre="mod_config" [tamano]="17" /><strong id="titulo-git"
+      >Configuración de Git</strong
+    >
+    <button class="tbtn" aria-label="Cerrar" (click)="cerrar()"><ar-icono nombre="x" /></button>
+  </header>
+  @if(datos();as d){ @let c=d.config;
+  <fieldset [disabled]="ocupado()">
+    <small>Workspace · {{d.nombre}}</small>
+    <b>Proveedor de Pipelines y Pull Requests</b>
+    <div class="modos" role="group" aria-label="Proveedor">
+      @for(m of modos;track m[0]){
+      <button [attr.aria-pressed]="(c.automatico?'auto':c.proveedor)===m[0]" (click)="modo(d,m[0])">
+        {{m[1]}}
+      </button>
+      }
+    </div>
+    @if(d.origen;as o){
+    <div class="origen">
+      <ar-icono nombre="repo" /><span
+        >{{o.tipo==='azure'?'Azure DevOps':'GitHub'}} · {{o.organizacion}} / @if(o.proyecto) {
+        {{o.proyecto}} / } {{o.repo}}</span
+      >
+    </div>
+    }@else{<small
+      >{{d.aviso || 'Abre un repositorio para detectar el proveedor y configurar su token.'}}</small
+    >} @if(!c.automatico){ @if(c.proveedor==='azure'){
+    <label
+      >Organización<input
+        class="inp"
+        [placeholder]="d.origen?.organizacion || 'Detectar desde origin'"
+        [value]="c.organizacion"
+        (input)="c.organizacion=$any($event.target).value;limpiar()"
+    /></label>
+    }@else{
+    <label
+      >Cuenta de GitHub<input
+        class="inp"
+        placeholder="Detectar desde origin"
+        [value]="c.cuenta"
+        (input)="c.cuenta=$any($event.target).value;limpiar()"
+    /></label>
+    } } @if(destino(d);as clave){
+    <label
+      >Token de acceso personal (PAT)
+      <input
+        class="inp"
+        #pat
+        type="password"
+        autocomplete="new-password"
+        spellcheck="false"
+        placeholder="Dejar vacío para conservar el actual"
+        (input)="aviso.set('');error.set('')"
+      />
+    </label>
+    <small>Llavero de macOS · {{clave}}</small>
+    <div class="acciones">
+      <button class="btn" (click)="ejecutar(d,'probar')">Probar conexión</button>
+      <button class="tbtn borrar" (click)="ejecutar(d,'borrar_token')">Eliminar token</button>
+    </div>
+    }@else if(d.origen){<small class="error">El proveedor elegido no coincide con origin.</small>}
+    <details>
+      <summary>Ramas protegidas y mensajes de commit</summary>
+      <label
+        >Ramas protegidas<input
+          class="inp"
+          placeholder="^main$"
+          [value]="c.ramasProtegidas"
+          (input)="c.ramasProtegidas=$any($event.target).value"
+      /></label>
+      <label
+        >Convención de commits<input
+          class="inp"
+          [value]="c.convencion"
+          (input)="c.convencion=$any($event.target).value"
+      /></label>
+      <small>Usa expresiones regulares. Deja el campo vacío para quitar esa regla.</small>
+      <label
+        >Ejemplo de mensaje<input
+          class="inp"
+          [value]="c.convencionEjemplo"
+          (input)="c.convencionEjemplo=$any($event.target).value"
+      /></label>
+    </details>
+  </fieldset>
+  }@else if(!error()){
+  <p>Cargando configuración…</p>
+  } @if(error()){
+  <p role="alert" class="error">{{error()}}</p>
+  } @if(aviso()){
+  <p role="status">{{aviso()}}</p>
+  } @if(datos();as d){
+  <footer>
+    <button class="btn" (click)="cerrar()">Cancelar</button>
+    <button
+      class="btn primary"
+      [disabled]="ocupado() || (!!d.origen && !destino(d))"
+      (click)="ejecutar(d,'guardar')"
+    >
+      Guardar
+    </button>
+  </footer>
+  }
+</dialog>

@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   DOCUMENT,
+  DestroyRef,
   ElementRef,
   afterRenderEffect,
   computed,
@@ -13,6 +14,7 @@ import {
   effect,
   untracked,
 } from '@angular/core';
+import { AjustesGit } from './ajustes-git';
 import { ARGOS } from '@argos/ui';
 import { ErrorArgos } from '../../core/ipc/tipos';
 import { Icono } from '../../shared/ui/icono/icono';
@@ -38,6 +40,7 @@ type PanelGit = 'pr' | 'pipelines' | 'stash';
   imports: [
     Icono,
     SelectorRepos,
+    AjustesGit,
     ClonarDialogo,
     Cambios,
     Historial,
@@ -53,6 +56,7 @@ type PanelGit = 'pr' | 'pipelines' | 'stash';
   },
   template: `
     @let listado = catalogo() || !store.actual();
+    <ar-ajustes-git #ajustes />
     <header class="cabecera" [class.listado]="listado">
       <ar-selector-repos [pagina]="listado" (seleccionado)="catalogo.set(false)" />
       @if (listado) {
@@ -76,6 +80,7 @@ type PanelGit = 'pr' | 'pipelines' | 'stash';
       </div>
     </header>
 
+    <div class="barra-git">
     <div class="repos-pestanas" role="tablist" aria-label="Repositorios abiertos">
       <button
         type="button"
@@ -121,6 +126,10 @@ type PanelGit = 'pr' | 'pipelines' | 'stash';
           </button>
         </div>
       }
+    </div>
+        <button type="button" class="tbtn configurar-git" aria-label="Configuración de Git" title="Configuración de Git" (click)="ajustes.abrir()">
+          <ar-icono nombre="mod_config" [tamano]="16" />
+        </button>
     </div>
     @if (listado ? null : resumen(); as r) {
       @if (r.protegida && r.archivos) {
@@ -212,12 +221,12 @@ type PanelGit = 'pr' | 'pipelines' | 'stash';
           @if (store.error(); as error) {
             <p class="error" role="alert">{{ error }}</p>
           }
-          <ar-pull-requests
+          <ar-pull-requests (configurar)="ajustes.abrir()"
             [hidden]="panel() !== 'pr'"
             (mostrar)="mostrar('pr')"
             (salir)="salir('pr')"
           />
-          <ar-pipelines
+          <ar-pipelines (configurar)="ajustes.abrir()"
             [hidden]="panel() !== 'pipelines'"
             (mostrar)="mostrar('pipelines')"
             (salir)="salir('pipelines')"
@@ -371,8 +380,22 @@ type PanelGit = 'pr' | 'pipelines' | 'stash';
       font-size: var(--tiny);
       font-weight: 600;
     }
-    .repos-pestanas {
+    .barra-git {
+      display: flex;
       order: -1;
+      min-width: 0;
+      flex: none;
+      background: var(--panel);
+    }
+    .configurar-git {
+      flex: none;
+      width: 38px;
+      justify-content: center;
+      border-radius: 0;
+      border-bottom: 1px solid var(--line);
+    }
+    .repos-pestanas {
+      flex: 1;
       min-height: 36px;
       padding: 0;
     }
@@ -654,7 +677,10 @@ export class Repos {
     return r && r.repo === this.store.actualId() ? r : null;
   });
 
+  private readonly ajustesGit = viewChild(AjustesGit);
+
   constructor() {
+    inject(DestroyRef).onDestroy(this.argos.comandos.manejar('argos.repos.configurar', () => this.ajustesGit()?.abrir()));
     effect(() => {
       const abierto = this.stash.abierto();
       untracked(() => (abierto ? this.mostrar('stash') : this.salir('stash')));
