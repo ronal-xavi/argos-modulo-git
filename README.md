@@ -9,7 +9,7 @@ El identificador sigue siendo `argos.repos` para conservar la instalación, los 
 Abre un repositorio y pulsa el engranaje a la derecha de las pestañas de Git o busca **Git · Configurar proveedor y credenciales** en la paleta. El diálogo pertenece al módulo.
 
 1. Elige **Automático** para detectar Azure DevOps o GitHub a partir de `origin` en cada repositorio. Las configuraciones manuales existentes se conservan.
-2. Comprueba la organización, el proyecto y el repositorio detectados. Introduce el PAT o deja el campo vacío para usar el del llavero.
+2. Comprueba la organización, el proyecto y el repositorio detectados. Introduce el PAT o deja el campo vacío para usar el que ya guardaste.
 3. **Probar conexión** consulta el repositorio sin guardar cambios. El acceso a los pipelines y a las solicitudes de cambio depende de los permisos del token.
 4. Pulsa **Guardar**. El proveedor y las reglas de ramas y commits se aplican al workspace. Los tokens se comparten entre los repositorios de la misma organización o cuenta.
 
@@ -29,7 +29,7 @@ Ejecuta `python3 scripts/generar-rpc.py` dentro de `backend/` después de cambia
 ## Datos y permisos
 
 - Los repos registrados están en `~/.argos-core/datos/argos.repos/repos.json`. El módulo solo carga los del workspace activo y conserva los demás al guardar.
-- Los ajustes se guardan en `~/.argos-core/datos/argos.repos/config_workspace.sqlite`. Git usa el SDK para gestionar el token en el llavero de macOS con la clave `azure:<org>` o `github:<cuenta>`.
+- Los ajustes se guardan en `~/.argos-core/datos/argos.repos/config_workspace.sqlite`. Azure DevOps comparte un PAT por organización entre el catálogo, la clonación HTTPS, Pipelines y Pull Requests. Core lo guarda en `~/.argos-core/datos/argos.repos/tokens-azure.json` con permisos 0600, sin cifrado. GitHub usa el llavero de macOS.
 - `workspace.write` hace falta para commit, ramas, fetch, pull, push, stash, descartar y clonar. Al migrar desde Core 0.2 se concede en los workspaces donde Repos estaba activo.
 - Los selectores de carpeta (clonar, agregar repo) usan el panel de macOS vía `osascript`.
 

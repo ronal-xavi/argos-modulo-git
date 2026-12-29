@@ -133,7 +133,32 @@ fn cambiar(ctx: &Contexto, p: Cambio, accion: &str) -> Res<()> {
             "No se puede guardar la configuración de Git en disco.",
         ));
     }
-    if !guardar || token.is_some() {
+    // El catálogo de clonación no tiene origin. Conserva la organización de
+    // Azure al guardar, incluso si se detectó automáticamente en el repositorio.
+    if guardar && token.is_none() && (c.automatico || c.organizacion.is_empty()) {
+        if let Some(id) = p.repo.as_deref() {
+            if let Ok((Proveedor::Azure, r)) = detectar(&s, id) {
+                if c.automatico || c.proveedor == Proveedor::Azure {
+                    c = resolver(c, Proveedor::Azure, &r)?;
+                }
+            }
+        }
+    }
+    if p.repo.is_none() && !c.automatico && c.proveedor == Proveedor::Azure && accion != "probar" {
+        if !crate::application::proveedor::segmento_valido(&c.organizacion) {
+            return Err(fallo("Indica la organización de Azure DevOps."));
+        }
+        let clave = clave_token(&c);
+        if p.destino.as_deref() != Some(clave.as_str()) {
+            return Err(fallo("Revisa la organización de Azure DevOps."));
+        }
+        if !guardar {
+            return ctx.borrar_secreto(&clave);
+        }
+        if let Some(t) = token {
+            ctx.guardar_secreto(&clave, t)?;
+        }
+    } else if !guardar || token.is_some() {
         let (tipo, r) = detectar(
             &s,
             p.repo
@@ -170,6 +195,11 @@ fn cambiar(ctx: &Contexto, p: Cambio, accion: &str) -> Res<()> {
             }
             "borrar" => return ctx.borrar_secreto(&clave),
             _ => {
+                if tipo == Proveedor::Azure || !c.automatico {
+                    c = efectiva;
+                } else {
+                    c.cuenta = efectiva.cuenta;
+                }
                 if let Some(t) = token {
                     ctx.guardar_secreto(&clave, t)?;
                 }

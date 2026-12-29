@@ -8,7 +8,7 @@
   @if(datos();as d){ @let c=d.config;
   <fieldset [disabled]="ocupado()">
     <small>Workspace · {{d.nombre}}</small>
-    <b>Proveedor de Pipelines y Pull Requests</b>
+    <b>Proveedor de Git</b>
     <div class="modos" role="group" aria-label="Proveedor">
       @for(m of modos;track m[0]){
       <button [attr.aria-pressed]="(c.automatico?'auto':c.proveedor)===m[0]" (click)="modo(d,m[0])">
@@ -24,7 +24,7 @@
       >
     </div>
     }@else{<small
-      >{{d.aviso || 'Abre un repositorio para detectar el proveedor y configurar su token.'}}</small
+      >{{d.aviso || 'Para clonar tu primer repositorio, selecciona Azure DevOps e indica la organización.'}}</small
     >} @if(!c.automatico){ @if(c.proveedor==='azure'){
     <label
       >Organización<input
@@ -54,9 +54,12 @@
         (input)="aviso.set('');error.set('')"
       />
     </label>
-    <small>Llavero de macOS · {{clave}}</small>
+    <small>{{clave.startsWith('azure:') ? 'Azure DevOps · ~/.argos-core/datos/argos.repos/tokens-azure.json' : 'Llavero de macOS · ' + clave}}</small>
+    @if(clave.startsWith('azure:')){
+    <small>El mismo PAT de {{clave.slice(6)}} se usa para listar y clonar repositorios, consultar pipelines y gestionar pull requests.</small>
+    }
     <div class="acciones">
-      <button class="btn" (click)="ejecutar(d,'probar')">Probar conexión</button>
+      @if(d.origen){<button class="btn" (click)="ejecutar(d,'probar')">Probar conexión</button>}
       <button class="tbtn borrar" (click)="ejecutar(d,'borrar_token')">Eliminar token</button>
     </div>
     }@else if(d.origen){<small class="error">El proveedor elegido no coincide con origin.</small>}

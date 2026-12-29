@@ -89,6 +89,9 @@ export class AjustesGit {
   protected destino(d: Datos) {
     const o = d.origen,
       c = d.config;
+    if (!this.repo && !c.automatico && c.proveedor === 'azure' && c.organizacion.trim()) {
+      return 'azure:' + c.organizacion.trim();
+    }
     if (!o || (!c.automatico && c.proveedor !== o.tipo)) return '';
     const cuenta = o.tipo === 'azure' ? c.organizacion : c.cuenta;
     return o.tipo + ':' + (c.automatico ? o.organizacion : cuenta.trim() || o.organizacion);
@@ -104,7 +107,7 @@ export class AjustesGit {
       if (
         accion === 'borrar_token' &&
         !(await this.api.avisos.confirmar(
-          '¿Eliminar del llavero el token de ' + destino + '? Se usa en todos sus repositorios.',
+          '¿Eliminar el token de ' + destino + '? Se usa en todos sus repositorios.',
         ))
       )
         return;
@@ -127,7 +130,7 @@ export class AjustesGit {
       if (accion === 'guardar') {
         this.api.avisos.info('Configuración de Git guardada.');
         this.cerrar();
-      } else this.aviso.set('Token eliminado del llavero.');
+      } else this.aviso.set('Token eliminado.');
     } catch (e) {
       if (rev === this.revision) this.error.set(ErrorArgos.desde(e).message);
     } finally {

@@ -160,7 +160,7 @@ fn decodificar(segmento: &str) -> Resultado<String> {
     Ok(salida)
 }
 
-fn segmento_valido(valor: &str) -> bool {
+pub(crate) fn segmento_valido(valor: &str) -> bool {
     !valor.is_empty()
         && !matches!(valor, "." | "..")
         && !valor.contains(['/', '\\'])

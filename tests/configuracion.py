@@ -1,4 +1,4 @@
-"""Prueba del protocolo con dos repos locales, un llavero simulado y sin red."""
+"""Prueba del protocolo con dos repos locales, un almacén simulado y sin red."""
 import json
 from pathlib import Path
 from subprocess import Popen, PIPE, run
@@ -44,7 +44,7 @@ with TemporaryDirectory() as carpeta:
     for paso in range(2):
         with Popen(['backend/target/release/argos-repos'],stdin=PIPE,stdout=PIPE,text=True) as proc:
             try:
-                llamar('argos/iniciar',dict(protocolo=1,core='0.3.3',modulo=dict(id='argos.repos',version='2.0.6'),datos=str(base)))
+                llamar('argos/iniciar',dict(protocolo=1,core='0.3.3',modulo=dict(id='argos.repos',version='2.0.7'),datos=str(base)))
                 ids={x['nombre']:x['id'] for x in llamar('repos_listar',dict(workspace='w'))}
                 a=ids['azure']
                 d=llamar('git_config_leer',dict(repo=a))
@@ -52,12 +52,22 @@ with TemporaryDirectory() as carpeta:
                 c=d['config']
                 if paso:
                     assert c['ramasProtegidas']=='^main$' and c['automatico']
+                    assert c['proveedor']=='azure' and c['organizacion']=='org'
+                    llamar('clon_proyectos',dict(workspace='w'),'sin_token')
+                    assert lecturas[-1]=='azure:org'
                     break
                 c['ramasProtegidas']='^main$'
                 p=dict(workspace='w',repo=a,config=c,destino='azure:org',token='valor-simulado')
                 llamar('git_config_guardar',dict(p,destino='github:equipo'),'config_git')
                 assert not secretos
+                manual=dict(p,repo=None,config=dict(c,automatico=False,proveedor='azure',organizacion='org'))
+                llamar('git_config_guardar',manual)
+                assert secretos=={'azure:org':'valor-simulado'}
+                llamar('git_config_borrar_token',dict(manual,token=None))
+                assert not secretos
                 llamar('git_config_guardar',p)
+                guardada=llamar('git_config_leer',dict(repo=a))['config']
+                assert guardada['proveedor']=='azure' and guardada['organizacion']=='org'
                 assert secretos=={'azure:org':'valor-simulado'}
                 assert b'valor-simulado' not in (base/'config_workspace.sqlite').read_bytes()
                 llamar('git_config_borrar_token',dict(p,token=None))
@@ -65,9 +75,15 @@ with TemporaryDirectory() as carpeta:
                 llamar('pipelines_listar',dict(repo=a,filtros={}),'sin_token')
                 llamar('pr_listar',dict(repo=ids['github']),'sin_token')
                 assert lecturas==['azure:org','github:equipo'],lecturas
+                llamar('clon_proyectos',dict(workspace='w'),'sin_token')
+                llamar('clon_repos',dict(workspace='w',proyecto='proyecto'),'sin_token')
+                llamar('pr_listar',dict(repo=a),'sin_token')
+                assert lecturas[-3:]==['azure:org']*3, lecturas
+                llamar('git_config_guardar',dict(p,token=None))
                 permisos.remove('secrets')
                 llamar('git_config_guardar',p,'permiso_denegado')
+                permisos.append('secrets')
             finally:
                 proc.stdin.close()
                 proc.wait(timeout=5)
-print('OK · Azure, GitHub, permisos, llavero simulado y persistencia')
+print('OK · Azure, GitHub, permisos, almacén simulado y persistencia')
