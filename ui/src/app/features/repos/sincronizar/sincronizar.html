@@ -47,24 +47,40 @@
   </button>
 </div>
 
-@if (confirmando()) {
+<dialog #confirmacion aria-labelledby="titulo-subida" aria-describedby="aviso-subida">
+  <header>
+    <ar-icono nombre="push" [tamano]="17" />
+    <strong id="titulo-subida">{{ publicar() ? 'Publicar rama' : 'Subir commits' }}</strong>
+    <button class="tbtn" type="button" aria-label="Cerrar" (click)="cerrarPanel()">
+      <ar-icono nombre="x" />
+    </button>
+  </header>
   @if (estado(); as e) {
-    <div class="panel">
-      <p class="texto" role="alertdialog" aria-label="Confirmar subida">
+    <section>
+      <div class="repositorio">
+        <ar-icono nombre="repo" [tamano]="15" />
+        <strong>{{ repo()?.nombre }}</strong>
+      </div>
+      <dl>
+        <dt>Rama local</dt>
+        <dd>{{ e.rama }}</dd>
+        <dt>Destino</dt>
+        <dd>{{ e.destino }}</dd>
+      </dl>
+      <p id="aviso-subida">
         @if (publicar()) {
-          Publicar <b>{{ e.rama }}</b> en <b>{{ e.destino }}</b>. Se crea la rama en el servidor y
-          queda enlazada.
+          Se creará la rama en origin y quedará vinculada a tu rama local.
         } @else {
-          Subir {{ e.porSubir }} {{ e.porSubir === 1 ? 'commit' : 'commits' }} de
-          <b>{{ e.rama }}</b> a <b>{{ e.destino }}</b>. Argos nunca fuerza el push.
+          {{ e.porSubir === 1 ? 'Se subirá 1 commit' : 'Se subirán ' + e.porSubir + ' commits' }}
+          sin forzar el push.
         }
       </p>
-      <div class="botones">
-        <button class="btn" type="button" (click)="cerrarPanel()">Cancelar</button>
-        <button class="btn primary" type="button" (click)="confirmarSubida()">
-          {{ publicar() ? 'Publicar' : 'Subir' }}
-        </button>
-      </div>
-    </div>
+    </section>
   }
-}
+  <footer>
+    <button class="btn" type="button" autofocus (click)="cerrarPanel()">Cancelar</button>
+    <button class="btn primary" type="button" [disabled]="!puedeSubir()" (click)="confirmarSubida()">
+      {{ publicar() ? 'Publicar' : 'Subir' }}
+    </button>
+  </footer>
+</dialog>

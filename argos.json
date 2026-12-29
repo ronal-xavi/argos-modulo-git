@@ -1,7 +1,7 @@
 {
   "id": "argos.repos",
   "publisher": "argos",
-  "version": "2.0.5",
+  "version": "2.0.6",
   "api": "^2.0.0",
   "core": ">=0.3.0 <1.0.0",
   "title": "Git",

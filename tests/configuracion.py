@@ -44,7 +44,7 @@ with TemporaryDirectory() as carpeta:
     for paso in range(2):
         with Popen(['backend/target/release/argos-repos'],stdin=PIPE,stdout=PIPE,text=True) as proc:
             try:
-                llamar('argos/iniciar',dict(protocolo=1,core='0.3.3',modulo=dict(id='argos.repos',version='2.0.5'),datos=str(base)))
+                llamar('argos/iniciar',dict(protocolo=1,core='0.3.3',modulo=dict(id='argos.repos',version='2.0.6'),datos=str(base)))
                 ids={x['nombre']:x['id'] for x in llamar('repos_listar',dict(workspace='w'))}
                 a=ids['azure']
                 d=llamar('git_config_leer',dict(repo=a))

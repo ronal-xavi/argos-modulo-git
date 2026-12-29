@@ -2,6 +2,8 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
+  viewChild,
   computed,
   effect,
   inject,
@@ -32,7 +34,6 @@ type Operacion = 'fetch' | 'pull' | 'push';
   imports: [Icono],
   templateUrl: './sincronizar.html',
   styleUrl: './sincronizar.scss',
-  host: { '(document:keydown.escape)': 'cerrarPanel()' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Sincronizar {
@@ -45,7 +46,7 @@ export class Sincronizar {
   protected readonly repo = this.store.actual;
   protected readonly estado = signal<EstadoSync | null>(null);
   protected readonly ocupado = signal<Operacion | null>(null);
-  protected readonly confirmando = signal(false);
+  private readonly dialogo = viewChild.required<ElementRef<HTMLDialogElement>>('confirmacion');
 
   protected readonly disponible = computed(() => {
     const e = this.estado();
@@ -107,7 +108,8 @@ export class Sincronizar {
       untracked(() => {
         if ((repo?.id ?? null) !== this.repoAnterior) {
           this.repoAnterior = repo?.id ?? null;
-          this.confirmando.set(false);
+          this.estado.set(null);
+          this.cerrarPanel();
         }
         void this.cargar(repo?.id ?? null);
       });
@@ -122,9 +124,18 @@ export class Sincronizar {
     }
     try {
       const estado = await this.ipc.call<EstadoSync>('git_sync_estado', { repo });
-      if (pedido === this.pedido) this.estado.set(estado);
+      if (pedido !== this.pedido) return;
+      const anterior = this.estado();
+      if (
+        anterior?.rama !== estado.rama ||
+        anterior.destino !== estado.destino ||
+        anterior.publicada !== estado.publicada ||
+        anterior.porSubir !== estado.porSubir
+      ) this.cerrarPanel();
+      this.estado.set(estado);
     } catch (e) {
       if (pedido !== this.pedido) return;
+      this.cerrarPanel();
       this.estado.set(null);
       this.avisos.avisar(ErrorArgos.desde(e).message, 'bad');
     }
@@ -139,11 +150,11 @@ export class Sincronizar {
     const repo = this.repo();
     if (!repo || this.ocupado()) return;
     this.ocupado.set(operacion);
-    this.confirmando.set(false);
+    this.cerrarPanel();
     try {
       const r = await this.ipc.call<T>(comando, { repo: repo.id });
       const { texto, estado } = exito(r);
-      this.estado.set(estado);
+      if (this.repo()?.id === repo.id) this.estado.set(estado);
       this.avisos.avisar(texto, 'ok');
     } catch (e) {
       const error = ErrorArgos.desde(e);
@@ -193,10 +204,11 @@ export class Sincronizar {
 
   protected pedirSubida(): void {
     if (!this.puedeSubir()) return;
-    this.confirmando.set(true);
+    this.dialogo().nativeElement.showModal();
   }
 
   protected async confirmarSubida(): Promise<void> {
+    if (!this.dialogo().nativeElement.open || !this.puedeSubir()) return;
     const comando = this.publicar() ? 'git_publicar' : 'git_push';
     const destino = this.estado()?.destino ?? 'origin';
     await this.operar<EstadoSync>('push', comando, (estado) => ({
@@ -206,7 +218,7 @@ export class Sincronizar {
   }
 
   protected cerrarPanel(): void {
-    this.confirmando.set(false);
+    this.dialogo().nativeElement.close();
   }
 
   protected tituloSubir(): string {

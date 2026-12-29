@@ -1,5 +1,9 @@
 # Cambios
 
+## 2.0.6
+
+- Publicar una rama y subir commits muestran una confirmación centrada con el repositorio, la rama local y el destino remoto.
+
 ## 2.0.5
 
 - Configuración de Git desde el engranaje de las pestañas, la paleta y los errores de Pipelines y Pull Requests.
